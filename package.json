@@ -1,7 +1,7 @@
 {
   "name": "achat-vente",
   "productName": "Achat-Vente",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Achat-revente de motos d'occasion : recherche Leboncoin préfiltrée, fiches modèles, calcul de marge et suivi",
   "private": true,
   "main": "main.js",

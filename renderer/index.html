@@ -105,6 +105,19 @@ th{color:var(--mut);font-weight:500;font-size:13px}
 #toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.tile{display:grid;gap:4px;text-align:left;color:var(--ink);border-radius:18px;padding:18px 20px;font-weight:400}
+.tile b{font-weight:600}
+th[data-k]{cursor:pointer;user-select:none;white-space:nowrap}
+th[data-s=asc]::after{content:" ↑"}th[data-s=desc]::after{content:" ↓"}
+td.acts{white-space:nowrap;text-align:right}td.acts button{min-height:36px;padding:6px 12px;font-size:14px;margin-left:4px}
+select.inl{width:auto;min-height:36px;padding:4px 8px;font-size:14px;border-radius:8px}
+.seg.small a{padding:6px 12px;font-size:14px;min-height:34px;gap:6px}
+.hb{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0;font-size:14px}
+.hb i{height:8px;border-radius:4px;background:var(--line)}.hb.me i{background:var(--blue)}.hb.me span,.hb.me b{font-weight:600}
+.hb b{font-weight:500;font-variant-numeric:tabular-nums}
+details summary{cursor:pointer;min-height:32px}
+.verdict.good .w,.verdict.good .big{color:var(--green)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -113,8 +126,9 @@ th{color:var(--mut);font-weight:500;font-size:13px}
 <div class="brand"><svg id="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a45"/><stop offset="1" stop-color="#e8401c"/></linearGradient></defs><rect width="64" height="64" rx="14.5" fill="url(#lg)"/><path d="M16.5 40a15.5 15.5 0 1 1 31 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M32 40L38.3 31" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="40" r="4.5" fill="#fff"/></svg>Achat-Vente</div>
 <nav class="seg" id="nav">
 <a href="#rechercher">Rechercher</a>
-<a href="#annonce">Analyser</a>
+<a href="#modeles">Mes modèles</a>
 <a href="#suivi">Suivi</a>
+<a href="#cartegrise">Carte grise</a>
 <a href="#methode">Méthode</a>
 </nav>
 </div></div>
@@ -124,7 +138,7 @@ th{color:var(--mut);font-weight:500;font-size:13px}
 <section id="v-rechercher">
 <div class="hero">
 <h1>Quelle moto cherchez-vous&nbsp;?</h1>
-<p>Tapez un modèle : sa fiche s'affiche et Leboncoin s'ouvre avec vos filtres.</p>
+<p>Tapez un modèle : sa fiche, sa rentabilité et Leboncoin avec vos filtres.</p>
 <div class="search">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
 <input id="q" type="search" placeholder="MT-07, Z900, Africa Twin…" autocomplete="off" aria-label="Modèle recherché">
@@ -132,93 +146,122 @@ th{color:var(--mut);font-weight:500;font-size:13px}
 </div>
 <div class="chips" id="chips"></div>
 </div>
-
 <div id="result" class="stack16"></div>
 </section>
 
-<!-- ANALYSER -->
-<section id="v-annonce" hidden>
-<div class="pagehead"><h2>Analyser une annonce</h2><p>Marge nette, prix d'achat maximum et position sur le marché.</p></div>
-<div class="g2">
-<div class="stack16">
-<div class="card" id="aiBox">
-<h3>Lecture de l'annonce</h3>
-<label for="aiText">Collez le texte de l'annonce (titre, prix, description)</label>
-<textarea id="aiText" placeholder="Yamaha MT-07 2019, 23 000 km, 5 400 €, entretien Yamaha…"></textarea>
-<div class="flex" style="margin-top:10px"><button class="p" id="aiGo">Lire l'annonce</button></div>
-<div id="aiOut" class="note"></div>
-</div>
+<!-- MES MODELES -->
+<section id="v-modeles" hidden>
+<div class="pagehead"><h2>Mes modèles</h2><p>Les modèles que vous chassez, classés par rentabilité potentielle.</p></div>
 <div class="card">
-<h3>La moto</h3>
+<div class="flex" style="justify-content:space-between">
+<div class="flex"><label for="mBrand" class="sr">Marque</label><select id="mBrand" style="width:auto"></select>
+<label class="chk" style="border:0;padding:0"><input type="checkbox" id="mBudget">Dans mon budget</label></div>
+<div class="flex"><button id="mAddBtn">Ajouter un modèle</button></div>
+</div>
+<div class="scroll" style="margin-top:12px"><table class="stack sortable" id="mTable"><thead><tr>
+<th data-k="brand">Marque</th><th data-k="name">Modèle</th><th data-k="cote">Cote</th><th data-k="buy">Achat visé</th><th data-k="margin">Marge potentielle</th><th data-k="roi">Rentabilité</th><th data-k="liq">Liquidité</th><th></th></tr></thead><tbody></tbody></table></div>
+<p class="note" id="mHint"></p>
+</div>
+<div class="card" id="mAdd" hidden style="margin-top:16px">
+<h3>Ajouter un modèle</h3>
+<label for="aPick">Parmi les fiches existantes</label>
+<div class="flex"><select id="aPick" style="flex:1"></select><button class="p" id="aPickGo">Suivre</button></div>
+<p style="margin:20px 0 0;font-weight:600">Ou un nouveau modèle</p>
 <div class="row">
-<div><label for="fModel">Modèle</label><select id="fModel"></select></div>
-<div><label for="fYear">Année</label><input id="fYear" type="number" inputmode="numeric"></div>
-<div><label for="fKm">Kilométrage</label><input id="fKm" type="number" inputmode="numeric"></div>
+<div><label for="aBrand">Marque</label><input id="aBrand" placeholder="Honda"></div>
+<div><label for="aName">Modèle</label><input id="aName" placeholder="CBR 650R"></div>
+<div><label for="aCc">Cylindrée (cm³)</label><input id="aCc" type="number" inputmode="numeric"></div>
+<div><label for="aSeg">Catégorie</label><input id="aSeg" placeholder="Sportive"></div>
 </div>
 <div class="row">
-<div><label for="fAsk">Prix affiché</label><input id="fAsk" type="number" inputmode="numeric"></div>
-<div><label for="fBuy">Prix négocié</label><input id="fBuy" type="number" inputmode="numeric"></div>
+<div><label for="aY0">Année la plus ancienne</label><input id="aY0" type="number" inputmode="numeric"></div>
+<div><label for="aY1">Année la plus récente</label><input id="aY1" type="number" inputmode="numeric"></div>
+<div><label for="aP0">Prix des plus anciennes (€)</label><input id="aP0" type="number" inputmode="numeric"></div>
+<div><label for="aP1">Prix des plus récentes (€)</label><input id="aP1" type="number" inputmode="numeric"></div>
 </div>
-<label for="fUrl">Lien de l'annonce</label><input id="fUrl" type="url" placeholder="https://www.leboncoin.fr/…">
-<label for="fComp">Annonces comparables : un prix par ligne</label>
-<textarea id="fComp"></textarea>
-<p class="note">5 à 10 annonces du même modèle, année ±2 ans. Sans elles, la cote du modèle sert de référence.</p>
-</div>
-<div class="card">
-<h3>Frais</h3>
 <div class="row">
-<div><label for="fReg">Région</label><select id="fReg"></select></div>
-<div><label for="fCv">Chevaux fiscaux</label><input id="fCv" type="number" inputmode="numeric"></div>
-<div><label for="fStat">Statut</label><select id="fStat"><option value="part">Particulier</option><option value="micro">Micro-entreprise</option></select></div>
+<div><label for="aQ">Mots de recherche Leboncoin</label><input id="aQ" placeholder="cbr 650"></div>
+<div><label for="aLiq">Liquidité</label><select id="aLiq"><option value="3">Forte</option><option value="2" selected>Moyenne</option><option value="1">Faible</option></select></div>
+<div><label for="aA2">A2</label><select id="aA2"><option value="0">Non</option><option value="1">Oui</option></select></div>
 </div>
-<label>Remise en état</label>
-<div id="repairs"></div>
+<label for="aRisk">Risques connus, un par ligne (facultatif)</label><textarea id="aRisk"></textarea>
+<div class="flex" style="margin-top:12px"><button class="p" id="aSave">Ajouter</button><button id="aCancel">Fermer</button></div>
+<p class="note" id="aMsg"></p>
+</div>
+<div class="card" style="margin-top:16px">
+<h3>Hypothèses de calcul</h3>
 <div class="row">
-<div><label for="fAccC">Accessoire ajouté : coût</label><input id="fAccC" type="number" inputmode="numeric" value="0"></div>
-<div><label for="fAccV">Plus-value à la revente</label><input id="fAccV" type="number" inputmode="numeric" value="0"></div>
-<div><label for="fMisc">Trajet, assurance, annonce</label><input id="fMisc" type="number" inputmode="numeric" value="80"></div>
-<div><label for="fTarget">Marge cible</label><input id="fTarget" type="number" inputmode="numeric" value="700"></div>
+<div><label for="hTarget">Marge visée par moto (€)</label><input id="hTarget" type="number" inputmode="numeric"></div>
+<div><label for="hBudget">Trésorerie (€)</label><input id="hBudget" type="number" inputmode="numeric"></div>
+<div><label for="hDisc">Achat sous la cote (%)</label><input id="hDisc" type="number" inputmode="numeric"></div>
+<div><label for="hRep">Remise en état moyenne (€)</label><input id="hRep" type="number" inputmode="numeric"></div>
+<div><label for="hMisc">Trajet, assurance, annonce (€)</label><input id="hMisc" type="number" inputmode="numeric"></div>
+<div><label for="hAge">Âge visé (ans)</label><input id="hAge" type="number" inputmode="numeric"></div>
+<div><label for="hKm">Km max</label><input id="hKm" type="number" inputmode="numeric"></div>
+<div><label for="hReg">Région de la carte grise</label><select id="hReg"></select></div>
+<div><label for="hStat">Statut</label><select id="hStat"><option value="part">Particulier</option><option value="micro">Micro-entreprise</option><option value="pro">Pro avec W garage</option></select></div>
 </div>
-</div>
-</div>
-<div class="stack16">
-<div id="verdict" class="verdict"></div>
-<div class="card"><h3>Sur le marché</h3><div id="mkt"></div></div>
-<div class="card" id="aiFlags" hidden></div>
-<div class="card"><h3>À vérifier sur ce modèle</h3><div id="mRisk"></div></div>
-<div class="flex">
-<button class="p" id="saveDeal">Ajouter au suivi</button>
-<button id="copyMsg">Copier le message au vendeur</button>
-<button id="reset">Effacer</button>
-</div>
-<p class="note" id="sampleNote">Exemple chargé : MT-07 de 2019, à titre d'illustration.</p>
-</div>
+<p class="note">Marge potentielle = cote à l'âge visé − achat visé − carte grise − remise en état − frais divers (− cotisations micro de 12,3 % du prix de vente). Ces réglages servent partout dans l'application.</p>
 </div>
 </section>
 
 <!-- SUIVI -->
 <section id="v-suivi" hidden>
-<div class="pagehead"><h2>Suivi</h2><p>Vos motos, de l'annonce repérée à la vente.</p></div>
+<div class="pagehead"><h2>Suivi</h2><p>Les motos repérées, achetées et vendues.</p></div>
 <div class="kpis" id="kpis"></div>
 <div class="card">
-<div class="scroll"><table class="stack" id="dTable"><thead><tr><th>Moto</th><th>Statut</th><th>Achat</th><th>Frais</th><th>Vente</th><th>Marge</th><th></th></tr></thead><tbody></tbody></table></div>
+<div class="flex" style="justify-content:space-between">
+<div class="flex"><select id="sBrand" style="width:auto" aria-label="Marque"></select><div class="seg small" id="sStat"></div></div>
+<button class="p" id="vAddBtn">Ajouter un véhicule</button>
+</div>
+<div class="scroll" style="margin-top:12px"><table class="stack sortable" id="vTable"><thead><tr><th data-k="brand">Marque</th><th data-k="name">Moto</th><th data-k="status">Statut</th><th data-k="buy">Achat</th><th data-k="fees">Frais</th><th data-k="sell">Vente</th><th data-k="margin">Marge</th><th></th></tr></thead><tbody></tbody></table></div>
 <p class="note">Données enregistrées sur ce Mac, avec une sauvegarde automatique par jour.</p>
 </div>
-<div class="card" id="editBox" hidden style="margin-top:16px">
-<h3>Modifier</h3>
+<div class="card" id="vEdit" hidden style="margin-top:16px">
+<h3 id="vEditT">Véhicule</h3>
 <div class="row">
-<div><label for="eName">Moto</label><input id="eName"></div>
+<div><label for="eModel">Modèle</label><select id="eModel"></select></div>
+<div><label for="eName">Désignation libre</label><input id="eName" placeholder="Couleur, version…"></div>
+<div><label for="eYear">Année</label><input id="eYear" type="number" inputmode="numeric"></div>
+<div><label for="eKm">Kilométrage</label><input id="eKm" type="number" inputmode="numeric"></div>
 <div><label for="eStatus">Statut</label><select id="eStatus"></select></div>
-<div><label for="eBuy">Prix d'achat</label><input id="eBuy" type="number"></div>
-<div><label for="eFees">Frais réels</label><input id="eFees" type="number"></div>
-<div><label for="eSell">Prix de vente</label><input id="eSell" type="number"></div>
+</div>
+<div class="row">
+<div><label for="eBuy">Prix d'achat (€)</label><input id="eBuy" type="number" inputmode="numeric"></div>
+<div><label for="eFees">Frais (€)</label><input id="eFees" type="number" inputmode="numeric"></div>
+<div><label for="eSell">Prix de vente (€)</label><input id="eSell" type="number" inputmode="numeric"></div>
 <div><label for="eDb">Date d'achat</label><input id="eDb" type="date"></div>
 <div><label for="eDs">Date de vente</label><input id="eDs" type="date"></div>
 </div>
-<label for="eUrl">Lien</label><input id="eUrl" type="url">
+<label for="eUrl">Lien de l'annonce</label><input id="eUrl" type="url">
 <label for="eNotes">Notes</label><textarea id="eNotes"></textarea>
-<div class="flex" style="margin-top:12px"><button class="p" id="eSave">Enregistrer</button><button id="eCancel">Annuler</button><button id="eDel" style="color:var(--red)">Supprimer</button></div>
+<div class="flex" style="margin-top:12px"><button class="p" id="eSave">Enregistrer</button><button id="eCg">Calculer la carte grise</button><button id="eCancel">Annuler</button><button id="eDel" style="color:var(--red)">Supprimer</button></div>
 </div>
+</section>
+
+<!-- CARTE GRISE -->
+<section id="v-cartegrise" hidden>
+<div class="pagehead"><h2>Carte grise</h2><p>Coût d'un changement de titulaire pour un deux-roues d'occasion, barème 2026.</p></div>
+<div class="g2">
+<div class="card">
+<div class="row">
+<div><label for="cModel">Modèle (facultatif)</label><select id="cModel"></select></div>
+<div><label for="cType">Type</label><select id="cType"><option value="moto">Moto ou scooter thermique</option><option value="cyclo">Cyclomoteur 50 cm³</option><option value="elec">Électrique</option></select></div>
+</div>
+<div class="row">
+<div><label for="cCc">Cylindrée (cm³)</label><input id="cCc" type="number" inputmode="numeric"></div>
+<div><label for="cCv">Chevaux fiscaux, case P.6</label><input id="cCv" type="number" inputmode="numeric"></div>
+<div><label for="cReg">Région du nouveau titulaire</label><select id="cReg"></select></div>
+</div>
+<label class="chk" style="margin-top:14px"><input type="checkbox" id="cPro">Achat par un professionnel avec W garage (déclaration d'achat, pas de carte grise à refaire)</label>
+<p class="note">Les CV se lisent case P.6 de la carte grise. Sans elle, ils sont déduits de la cylindrée : 1 CV jusqu'à 125 cm³, 2 jusqu'à 175, 3 jusqu'à 250, 4 jusqu'à 350, 5 jusqu'à 500, puis 1 CV par tranche de 125 cm³.</p>
+</div>
+<div class="stack16">
+<div class="verdict" id="cOut"></div>
+<div class="card"><h3>Selon la région</h3><div id="cRegs"></div></div>
+</div>
+</div>
+<p class="note">Règles : taxe régionale à demi-tarif pour les deux-roues et trois-roues motorisés (CIBS, art. L421-30 et suivants), sans cumul avec la réduction des plus de 10 ans ; taxe de gestion 11 € ; somme arrondie à l'euro ; redevance d'acheminement 2,76 €. Cyclomoteurs et électriques exonérés de taxe régionale. Tarifs régionaux 2026, à mettre à jour chaque 1er janvier.</p>
 </section>
 
 <!-- METHODE -->
@@ -227,7 +270,7 @@ th{color:var(--mut);font-weight:500;font-size:13px}
 <div class="grid">
 <div class="card"><h3>Être le premier</h3><ol class="steps">
 <li>Pour chaque modèle visé, ouvrez Leboncoin depuis l'onglet Rechercher, puis « Sauvegarder la recherche » avec les notifications activées dans l'appli mobile.</li>
-<li>À la notification, collez l'annonce dans Analyser : verdict en une minute.</li>
+<li>À la notification, ouvrez la fiche du modèle et entrez prix, année et km de l'annonce : le verdict est immédiat.</li>
 <li>Si c'est vert, appelez plutôt qu'écrire. Les bonnes affaires partent en quelques heures.</li>
 <li>Venez avec la liste de contrôle du modèle et le paiement prêt.</li>
 </ol>
@@ -243,7 +286,7 @@ th{color:var(--mut);font-weight:500;font-size:13px}
 <li>Factures d'entretien : gardez-les, elles se revendent</li>
 </ul></div>
 <div class="card"><h3>Le statut, avant la troisième moto</h3><p>Acheter pour revendre régulièrement est une activité commerciale, même entre particuliers, et peut être requalifié avec redressement.</p><ul class="l">
-<li>Micro-entreprise : cotisations d'environ 12,3 % du prix de vente, pas de la marge. Analyser les calcule.</li>
+<li>Micro-entreprise : cotisations d'environ 12,3 % du prix de vente, pas de la marge. L'application les calcule selon le statut choisi.</li>
 <li>Registre de police et déclaration en préfecture pour la revente d'occasion</li>
 <li>En pro, la déclaration d'achat et le certificat W garage évitent de refaire la carte grise</li>
 </ul><p class="note">À valider avec un expert-comptable ou la CCI. Taux 2026 indicatifs.</p></div>
@@ -359,41 +402,66 @@ const STATUS=["Repérée","Contactée","Vue","Achetée","En vente","Vendue","Aba
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const eur=n=>isFinite(n)?Math.round(n).toLocaleString("fr-FR")+" €":"–";
-const num=id=>parseFloat($(id).value)||0;
+const val=id=>parseFloat($(id).value)||0;
 let saveT=null;
-const ls={get(k,d){return STORE[k]??d},set(k,v){STORE[k]=v;clearTimeout(saveT);saveT=setTimeout(()=>window.api?.save?.(STORE),400)}};
-const cvEst=cc=>cc<=500?Math.max(1,Math.ceil(cc/125)):5+Math.ceil((cc-500)/125);
+const ls={get(k,d){return STORE[k]??d},set(k,v){STORE[k]=v;clearTimeout(saveT);saveT=setTimeout(()=>window.api?.save?.(STORE),300)}};
 const NOW=new Date().getFullYear();
-let cotes=ls.get("motos.cotes",{});
-let deals=[],editId=null;
 const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2200)};
-const byId=id=>MODELS.find(m=>m.id===id)||MODELS[0];
-const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]/g,"");
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+const list=a=>`<ul class="l">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+const liq=n=>`<span class="liq" title="Liquidité">${[1,2,3].map(i=>`<i class="${i<=n?"on":""}"></i>`).join("")}</span>`;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* ---------- Carte grise ---------- */
+function cvFromCc(cc){cc=+cc||0;if(!cc)return 0;if(cc<=125)return 1;if(cc<=175)return 2;if(cc<=250)return 3;if(cc<=350)return 4;if(cc<=500)return 5;return 5+Math.ceil((cc-500)/125)}
+function carteGrise({cv,reg,type="moto",pro=false}){
+  if(pro)return {y1:0,y4:0,y5:0,total:0,pro:true};
+  const t=REG[reg]?.[1]??0;
+  const y1=(type==="moto")?cv*t*0.5:0;
+  const y4=11,arr=Math.round(y1+y4),y5=2.76;
+  return {y1,y4,arr,y5,total:arr+y5,t};
+}
+
+/* ---------- Modèles ---------- */
+const brandOf=m=>m.brand||m.n.split(" ")[0];
+let custom=ls.get("modeles.perso",[]);
+const allModels=()=>[...MODELS,...custom];
+const byId=id=>allModels().find(m=>m.id===id);
+let followed=ls.get("modeles.suivis",null)||MODELS.map(m=>m.id);
+let cotes=ls.get("motos.cotes",{});
+const H=Object.assign({target:700,budget:6000,disc:15,rep:250,misc:80,age:6,km:40000,reg:12,stat:"part"},ls.get("hypotheses",{}));
 function cote(m,year,km){
   const [lo,hi]=m.px,[y0,y1]=m.py;
   const t=Math.min(1,Math.max(0,((year||y0)-y0)/((y1-y0)||1)));
   let v=lo+(hi-lo)*t;
-  const kmRef=Math.max(4000,(NOW-(year||y0))*6000);
-  if(km)v-=Math.max(-0.15*v,Math.min(0.25*v,(km-kmRef)*0.03));
+  const kmRef=Math.max(3000,(NOW-(year||y0))*4500);
+  if(km)v-=Math.max(-0.06*v,Math.min(0.25*v,(km-kmRef)*0.02));
   const adj=cotes[m.id];
   return adj?v*(adj/((lo+hi)/2)):v;
 }
-const median=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):NaN};
-const pct=(a,p)=>{const s=[...a].sort((x,y)=>x-y);if(!s.length)return NaN;const i=(s.length-1)*p,f=Math.floor(i);return s[f]+(s[Math.min(f+1,s.length-1)]-s[f])*(i-f)};
-const liq=n=>`<span class="liq">${[1,2,3].map(i=>`<i class="${i<=n?"on":""}"></i>`).join("")}</span>`;
-const list=a=>`<ul class="l">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+const cvOf=m=>m.cv||cvFromCc(m.cc);
+function frais(m,sell){
+  const cg=carteGrise({cv:cvOf(m),reg:H.reg,pro:H.stat==="pro"}).total;
+  const urssaf=H.stat!=="part"?sell*0.123:0;
+  return {cg,urssaf,rep:H.rep,misc:H.misc,total:cg+urssaf+H.rep+H.misc};
+}
+function potentiel(m){
+  const year=Math.min(m.py[1],Math.max(m.py[0],NOW-H.age));
+  const km=Math.min(H.km,(NOW-year)*4500);
+  const c=cote(m,year,km),buy=c*(1-H.disc/100),f=frais(m,c);
+  const margin=c-buy-f.total;
+  return {year,km,cote:c,buy,f,margin,roi:margin/(buy+f.total)*100};
+}
 
 /* ---------- RECHERCHER ---------- */
-const F=ls.get("motos.filters",{margin:700,fees:450,km:40000});
-function find(q){const n=norm(q);if(!n)return[];return MODELS.filter(m=>norm(m.n+" "+m.q+" "+m.id).includes(n)||norm(m.q).includes(n)||n.includes(norm(m.q)))}
+function find(q){const n=norm(q);if(!n)return[];return allModels().filter(m=>norm(m.n+" "+m.q+" "+m.id).includes(n)||norm(m.q).includes(n)||n.includes(norm(m.q)))}
 $("#chips").innerHTML=["mt07","z900","cb500","t7","gs","sv650"].map(id=>`<button data-pick="${id}">${esc(byId(id).n.replace(/^\S+ /,""))}</button>`).join("");
 $("#chips").addEventListener("click",e=>{const b=e.target.closest("[data-pick]");if(b)pick(byId(b.dataset.pick))});
 let sIdx=0,sList=[];
 function showSugg(){
-  const q=$("#q").value.trim();sList=find(q).slice(0,6);sIdx=0;
-  const box=$("#sugg");
+  const q=$("#q").value.trim();sList=find(q).slice(0,6);sIdx=0;const box=$("#sugg");
   if(!q){box.hidden=true;return}
-  box.innerHTML=sList.map((m,i)=>`<button data-i="${i}" class="${i===0?"on":""}"><span>${esc(m.n)}</span><span class="mut">${m.s}</span></button>`).join("")+`<button data-free="1"><span>Chercher « ${esc(q)} » sur Leboncoin</span><span class="mut">sans fiche</span></button>`;
+  box.innerHTML=sList.map((m,i)=>`<button data-i="${i}" class="${i===0?"on":""}"><span>${esc(m.n)}</span><span class="mut">${esc(m.s||"")}</span></button>`).join("")+`<button data-free="1"><span>Chercher « ${esc(q)} » sur Leboncoin</span><span class="mut">sans fiche</span></button>`;
   box.hidden=false;
 }
 $("#q").addEventListener("input",showSugg);
@@ -410,13 +478,12 @@ function pick(m,free,quiet){
   $("#sugg").hidden=true;
   cur=m?{m,text:m.q}:{m:null,text:free};
   if(m)$("#q").value=m.n;
-  const y0=m?Math.max(m.py[0],NOW-8):NOW-8;
-  cur.f={pmin:0,pmax:0,km:F.km,ymin:y0,ymax:NOW,sort:"time"};
-  if(m){const c=cote(m,y0,Math.min(F.km,(NOW-y0)*6000));cur.f.pmax=Math.max(500,Math.round((c-F.fees-F.margin)/100)*100)}
-  else cur.f.pmax=6000;
+  const y0=m?Math.min(m.py[1],Math.max(m.py[0],NOW-H.age)):NOW-H.age;
+  cur.f={pmin:0,pmax:m?Math.round(potentiel(m).buy/100)*100:Math.min(H.budget,6000),km:H.km,ymin:y0,ymax:NOW,sort:"time"};
+  cur.deal={price:"",year:"",km:"",rep:H.rep};
   ls.set("motos.last",{id:m?.id,free});
   renderResult();
-  if(!quiet)$("#result").scrollIntoView({behavior:window.matchMedia?.("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});
+  if(!quiet)$("#result").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function lbcUrl(){
   const {text,f}=cur,p=new URLSearchParams({category:"3",text,search_in:"subject"});
@@ -424,190 +491,217 @@ function lbcUrl(){
   if(f.km)p.set("mileage",`min-${f.km}`);
   p.set("regdate",`${f.ymin||"min"}-${f.ymax||"max"}`);
   if(f.sort==="time"){p.set("sort","time");p.set("order","desc")}else if(f.sort==="price"){p.set("sort","price");p.set("order","asc")}
-  return "https://www.leboncoin.fr/recherche?"+p.toString().replace(/%2C/g,",");
+  return "https://www.leboncoin.fr/recherche?"+p;
 }
 function as24Url(){const {text,f}=cur;const p=new URLSearchParams({q:text,sort:f.sort==="price"?"price":"age",desc:f.sort==="price"?"0":"1"});if(f.pmin)p.set("pricefrom",f.pmin);if(f.pmax)p.set("priceto",f.pmax);if(f.km)p.set("kmto",f.km);if(f.ymin)p.set("fregfrom",f.ymin);if(f.ymax)p.set("fregto",f.ymax);return "https://www.autoscout24.fr/lst-moto?"+p}
-function renderResult(){
-  if(!cur){$("#result").innerHTML=gallery();return}
-  const {m,f}=cur;
-  const filters=`<div class="card"><h3>Filtres de recherche</h3>
+const common=()=>COMMON.map(([t,l])=>`<p style="margin:14px 0 0;font-weight:600">${t}</p>${list(l)}`).join("");
+function filtersCard(){const f=cur.f;return `<div class="card"><h3>Chercher les annonces</h3>
 <div class="row">
-<div><label for="sPmin">Prix min (€)</label><input id="sPmin" type="number" inputmode="numeric" value="${f.pmin||""}" placeholder="Aucun"></div>
-<div><label for="sPmax">Prix max (€)</label><input id="sPmax" type="number" inputmode="numeric" value="${f.pmax||""}"></div>
+<div><label for="sPmin">Prix min</label><input id="sPmin" type="number" inputmode="numeric" value="${f.pmin||""}" placeholder="Aucun"></div>
+<div><label for="sPmax">Prix max</label><input id="sPmax" type="number" inputmode="numeric" value="${f.pmax||""}"></div>
 <div><label for="sKm">Km max</label><input id="sKm" type="number" inputmode="numeric" value="${f.km||""}"></div>
 <div><label for="sYmin">Année min</label><input id="sYmin" type="number" inputmode="numeric" value="${f.ymin||""}"></div>
 <div><label for="sYmax">Année max</label><input id="sYmax" type="number" inputmode="numeric" value="${f.ymax||""}"></div>
 <div><label for="sSort">Tri</label><select id="sSort"><option value="time">Plus récentes</option><option value="price">Prix croissant</option><option value="rel">Pertinence</option></select></div>
 </div>
-${m?`<p class="note">Prix max suggéré = cote ${eur(cote(m,f.ymin,Math.min(f.km,(NOW-f.ymin)*6000)))} − frais ${eur(F.fees)} − marge ${eur(F.margin)}, pour acheter assez bas.</p>`:""}
 <div class="flex" style="margin-top:18px"><a class="btn p" id="goLbc" href="${esc(lbcUrl())}" target="_blank" rel="noopener">Ouvrir sur Leboncoin</a><a class="btn s" id="goAs" href="${esc(as24Url())}" target="_blank" rel="noopener">AutoScout24</a></div>
-<p class="note">Sur Leboncoin, ajustez la localisation, puis « Sauvegarder la recherche » pour être alerté.</p></div>`;
-  if(!m){$("#result").innerHTML=`<div class="mhead"><div><h2>${esc(cur.text)}</h2><p class="mut" style="margin:0">Pas encore de fiche pour ce modèle. Les contrôles communs s'appliquent.</p></div></div><div class="g2"><div class="stack16">${filters}</div><div class="card"><h3>Contrôles communs</h3>${common()}</div></div>`;bindFilters();return}
-  const mid=Math.round((m.px[0]+m.px[1])/2),cv=cvEst(m.cc);
-  const regs=REG.map(r=>r[1]),cg=[Math.min(...regs),Math.max(...regs)].map(t=>t*cv*0.5+13.76);
-  $("#result").innerHTML=`<div class="mhead"><div><h2>${esc(m.n)}</h2><div class="tags"><span class="tag">${esc(m.s)}</span><span class="tag">${esc(m.y)}</span><span class="tag">${m.cc} cm³</span>${m.a2?'<span class="tag">A2</span>':""}<span class="tag">Liquidité ${liq(m.liq)}</span></div></div>
-<button data-ana="${m.id}" class="p">Analyser une annonce</button></div>
-<div class="g2"><div class="stack16">${filters}
-<div class="card"><h3>Risques connus</h3>${list(m.r)}</div>
-<div class="card"><h3>À contrôler sur place</h3>${list(m.v)}<details style="margin-top:12px"><summary class="mut" style="cursor:pointer;min-height:32px">Contrôles communs à toutes les motos</summary>${common()}</details></div>
+<p class="note">Prix max = achat visé, ${H.disc} % sous la cote. Sur Leboncoin, « Sauvegarder la recherche » pour être alerté.</p></div>`}
+function dealCard(m){const d=cur.deal;return `<div class="card" id="dealCard"><h3>Vous avez trouvé une annonce&nbsp;?</h3>
+<p class="mut" style="margin:0">Entrez ce qu'elle affiche : le verdict se calcule tout de suite.</p>
+<div class="row">
+<div><label for="dPrice">Prix affiché</label><input id="dPrice" type="number" inputmode="numeric" value="${esc(d.price)}"></div>
+<div><label for="dYear">Année</label><input id="dYear" type="number" inputmode="numeric" value="${esc(d.year)}"></div>
+<div><label for="dKm">Kilométrage</label><input id="dKm" type="number" inputmode="numeric" value="${esc(d.km)}"></div>
+<div><label for="dRep">Remise en état</label><input id="dRep" type="number" inputmode="numeric" value="${esc(d.rep)}"></div>
+</div>
+<label for="dUrl">Lien de l'annonce (facultatif)</label><input id="dUrl" type="url" placeholder="https://www.leboncoin.fr/…">
+<div id="dOut" style="margin-top:16px"></div></div>`}
+function dealCalc(m){
+  const price=val("#dPrice"),year=val("#dYear")||potentiel(m).year,km=val("#dKm"),rep=val("#dRep");
+  cur.deal={price:$("#dPrice").value,year:$("#dYear").value,km:$("#dKm").value,rep:$("#dRep").value};
+  if(!price){$("#dOut").innerHTML="";return null}
+  const resale=cote(m,year,km),cg=carteGrise({cv:cvOf(m),reg:H.reg,pro:H.stat==="pro"}).total,urssaf=H.stat!=="part"?resale*0.123:0;
+  const buy=Math.round(price*0.92/50)*50,costs=cg+rep+H.misc+urssaf,margin=resale-buy-costs,target=H.target;
+  const maxBuy=resale-costs-target,gap=(1-price/resale)*100;
+  const cls=margin>=target?"good":margin>=target*0.4?"mid":"bad";
+  $("#dOut").innerHTML=`<div class="verdict ${cls}" style="padding:0;background:none"><div class="w">${{good:"Bonne affaire",mid:"Juste, à négocier",bad:"Trop chère"}[cls]}</div><div class="big">${margin>=0?"+":""}${eur(margin)}</div>
+<p class="mut" style="margin:0 0 10px">Marge nette si achetée ${eur(buy)} (−8 % négociés). Annonce ${gap>=0?`${Math.round(gap)} % sous`:`${Math.round(-gap)} % au-dessus de`} la cote.</p>
+${[["Revente estimée (cote)",resale],["Achat négocié",-buy],["Carte grise",-cg],["Remise en état",-rep],["Trajet, assurance, annonce",-H.misc],urssaf?["Cotisations micro",-urssaf]:null].filter(Boolean).map(([l,v])=>`<div class="ln"><span>${l}</span><b>${v>0?"+":""}${eur(v)}</b></div>`).join("")}
+<p style="margin:12px 0">Achat maximum pour ${eur(target)} de marge : <b>${eur(maxBuy)}</b></p></div>
+<div class="flex"><button class="p" id="dAdd">Ajouter à mon suivi</button><button id="dMsg">Copier le message au vendeur</button></div>`;
+  $("#dAdd").onclick=()=>{addVehicle({model:m.id,year:year||"",km:km||"",buy,fees:Math.round(costs),sell:Math.round(resale),status:"Repérée",url:$("#dUrl").value,notes:`Annonce à ${eur(price)}, marge estimée ${eur(margin)}`});toast("Ajoutée au suivi")};
+  $("#dMsg").onclick=async()=>{try{await navigator.clipboard.writeText(`Bonjour, votre ${m.n} m'intéresse. Est-elle toujours disponible ? Avez-vous les factures d'entretien, et à quand remontent le kit chaîne et les pneus ? A-t-elle déjà chuté ? Le contrôle technique est-il fait ? Pouvez-vous me générer le rapport HistoVec ? Je peux venir la voir rapidement, paiement par virement instantané. Merci !`);toast("Message copié")}catch(e){toast("Copie impossible")}};
+}
+function renderResult(){
+  if(!cur){$("#result").innerHTML=gallery();return}
+  const {m}=cur;
+  if(!m){$("#result").innerHTML=`<div class="mhead"><div><h2>${esc(cur.text)}</h2><p class="mut" style="margin:0">Pas de fiche pour ce modèle. Ajoutez-le dans Mes modèles pour suivre sa rentabilité.</p></div></div><div class="g2"><div>${filtersCard()}</div><div class="card"><h3>Contrôles communs</h3>${common()}</div></div>`;bindFilters();return}
+  const p=potentiel(m),cv=cvOf(m),isF=followed.includes(m.id),mid=Math.round((m.px[0]+m.px[1])/2);
+  $("#result").innerHTML=`<div class="mhead"><div><h2>${esc(m.n)}</h2><div class="tags"><span class="tag">${esc(m.s||"")}</span><span class="tag">${esc(m.y||m.py.join(" – "))}</span>${m.cc?`<span class="tag">${m.cc} cm³</span>`:""}${m.a2?'<span class="tag">A2</span>':""}<span class="tag">Liquidité ${liq(m.liq)}</span></div></div>
+<button id="follow" class="${isF?"":"p"}">${isF?"Suivi ✓ · ne plus suivre":"Suivre ce modèle"}</button></div>
+<div class="kv" style="margin-bottom:16px"><div><span>Cote, ${p.year}</span><b>${eur(p.cote)}</b></div><div><span>Achat visé</span><b>${eur(p.buy)}</b></div><div><span>Marge potentielle</span><b style="color:${p.margin>0?"var(--green)":"var(--red)"}">${eur(p.margin)}</b></div><div><span>Rentabilité</span><b>${Math.round(p.roi)} %</b></div><div><span>Carte grise</span><b>${eur(p.f.cg)}</b></div></div>
+<div class="g2"><div class="stack16">${filtersCard()}${dealCard(m)}
+${m.r?.length?`<div class="card"><h3>Risques connus</h3>${list(m.r)}</div>`:""}
+<div class="card"><h3>À contrôler sur place</h3>${m.v?.length?list(m.v):""}<details style="margin-top:12px"><summary class="mut">Contrôles communs à toutes les motos</summary>${common()}</details></div>
 </div><div class="stack16">
 <div class="card"><h3>Prix du marché</h3>
 <div class="range"><i style="left:0"><span>${eur(m.px[0])}</span></i><i style="left:100%"><span>${eur(m.px[1])}</span></i><em style="left:0">${m.py[0]}</em><em style="right:0">${m.py[1]}</em></div>
-<div class="kv"><div><span>Cote milieu de gamme</span><b>${eur(cotes[m.id]||mid)}</b></div><div><span>Carte grise</span><b>${eur(cg[0])} à ${eur(cg[1])}</b></div><div><span>Puissance fiscale</span><b>≈ ${cv} CV</b></div></div>
-<label for="myCote">Ma cote relevée (milieu de gamme)</label><div class="flex"><input id="myCote" type="number" inputmode="numeric" value="${cotes[m.id]||mid}" style="flex:1"><button id="saveCote">Enregistrer</button></div>
-<p class="note">Fourchette indicative du marché particulier, à recaler avec vos relevés. Les CV exacts sont au champ P.6 de la carte grise.</p></div>
-<div class="card"><h3>Accessoires qui valorisent</h3>${list(m.p)}<p class="note">À la revente, un accessoire rapporte en général moins que son prix. Gardez les pièces d'origine.</p></div>
-<div class="card"><h3>Vos réglages</h3><div class="row">
-<div><label for="gMargin">Marge visée</label><input id="gMargin" type="number" value="${F.margin}"></div>
-<div><label for="gFees">Frais moyens</label><input id="gFees" type="number" value="${F.fees}"></div>
-<div><label for="gKm">Km max par défaut</label><input id="gKm" type="number" value="${F.km}"></div></div>
-<p class="note">Servent à calculer le prix max suggéré.</p></div>
+<label for="myCote">Ma cote relevée, milieu de gamme</label><div class="flex"><input id="myCote" type="number" inputmode="numeric" value="${cotes[m.id]||mid}" style="flex:1"><button id="saveCote">Enregistrer</button></div>
+<p class="note">Fourchette indicative, à recaler avec vos relevés. Environ ${cv} CV fiscaux (vérifier case P.6).</p></div>
+${m.p?.length?`<div class="card"><h3>Accessoires qui valorisent</h3>${list(m.p)}<p class="note">Un accessoire se revend en général moins que son prix. Gardez les pièces d'origine.</p></div>`:""}
 </div></div>`;
   bindFilters();
-  $("#saveCote").onclick=()=>{const v=parseFloat($("#myCote").value);if(v>0){cotes[m.id]=v;ls.set("motos.cotes",cotes);toast("Cote enregistrée");pick(m,null,1)}};
-  ["gMargin","gFees","gKm"].forEach(id=>$("#"+id).addEventListener("change",()=>{F.margin=num("#gMargin");F.fees=num("#gFees");F.km=num("#gKm");ls.set("motos.filters",F);pick(m,null,1)}));
+  ["dPrice","dYear","dKm","dRep"].forEach(id=>$("#"+id).addEventListener("input",()=>dealCalc(m)));dealCalc(m);
+  $("#follow").onclick=()=>{toggleFollow(m.id);renderResult()};
+  $("#saveCote").onclick=()=>{const v=parseFloat($("#myCote").value);if(v>0){cotes[m.id]=v;ls.set("motos.cotes",cotes);toast("Cote enregistrée");renderModels();pick(m,null,1)}};
 }
 function bindFilters(){
   $("#sSort").value=cur.f.sort;
-  const up=()=>{cur.f={pmin:num("#sPmin"),pmax:num("#sPmax"),km:num("#sKm"),ymin:num("#sYmin"),ymax:num("#sYmax"),sort:$("#sSort").value};$("#goLbc").href=lbcUrl();$("#goAs").href=as24Url()};
+  const up=()=>{cur.f={pmin:val("#sPmin"),pmax:val("#sPmax"),km:val("#sKm"),ymin:val("#sYmin"),ymax:val("#sYmax"),sort:$("#sSort").value};$("#goLbc").href=lbcUrl();$("#goAs").href=as24Url()};
   ["sPmin","sPmax","sKm","sYmin","sYmax","sSort"].forEach(id=>$("#"+id).addEventListener("input",up));
 }
-const common=()=>COMMON.map(([t,l])=>`<p style="margin:14px 0 0;font-weight:600">${t}</p>${list(l)}`).join("");
-const gallery=()=>`<h3 style="margin-top:8px">Les 20 modèles suivis</h3><div class="grid">${MODELS.map(m=>`<button class="card" data-pick="${m.id}" style="text-align:left;color:var(--ink);border-radius:18px;padding:18px 20px"><b style="font-weight:600">${esc(m.n)}</b><br><span class="mut">${esc(m.s)} · ${eur(m.px[0])} – ${eur(m.px[1])}</span><br>${liq(m.liq)}${m.a2?' <span class="tag" style="margin-left:6px">A2</span>':""}</button>`).join("")}</div>`;
-$("#result").addEventListener("click",e=>{const p=e.target.closest("[data-pick]"),a=e.target.closest("[data-ana]");if(p)pick(byId(p.dataset.pick));if(a){$("#fModel").value=a.dataset.ana;onModel();calc();location.hash="annonce"}});
+const gallery=()=>{const ms=followed.map(byId).filter(Boolean);return `<h3 style="margin-top:8px">Mes modèles suivis</h3><div class="grid">${ms.map(m=>{const p=potentiel(m);return `<button class="card tile" data-pick="${esc(m.id)}"><b>${esc(m.n)}</b><span class="mut">${esc(m.s||"")} · cote ${eur(p.cote)}</span><span>Marge potentielle <b style="color:${p.margin>0?"var(--green)":"var(--red)"}">${eur(p.margin)}</b> ${liq(m.liq)}</span></button>`}).join("")}</div>`};
+$("#result").addEventListener("click",e=>{const p=e.target.closest("[data-pick]");if(p)pick(byId(p.dataset.pick))});
 
-/* ---------- ANALYSER ---------- */
-$("#fModel").innerHTML=MODELS.map(m=>`<option value="${m.id}">${esc(m.n)}</option>`).join("");
-$("#fReg").innerHTML=REG.map(([r,t],i)=>`<option value="${i}">${esc(r)} · ${String(t).replace(".",",")} €/CV</option>`).join("");
-$("#repairs").innerHTML=REPAIRS.map(([k,l,c])=>`<label class="chk"><input type="checkbox" id="r_${k}">${l}<input type="number" id="c_${k}" value="${c}" aria-label="Coût ${l}"></label>`).join("");
-$("#eStatus").innerHTML=STATUS.map(s=>`<option>${s}</option>`).join("");
-const FIELDS=["fModel","fYear","fKm","fAsk","fBuy","fUrl","fComp","fReg","fCv","fStat","fAccC","fAccV","fMisc","fTarget",...REPAIRS.flatMap(([k])=>["r_"+k,"c_"+k])];
-const SAMPLE={fModel:"mt07",fYear:2019,fKm:23000,fAsk:5400,fBuy:5000,fUrl:"",fComp:"5900\n6200\n5700\n6400\n5990\n6100",fReg:"12",fCv:7,fStat:"part",fAccC:0,fAccV:0,fMisc:80,fTarget:700,r_chain:true,r_oil:true,r_detail:true};
-function getForm(){const o={};FIELDS.forEach(f=>{const e=$("#"+f);o[f]=e.type==="checkbox"?e.checked:e.value});return o}
-function setForm(o){FIELDS.forEach(f=>{const e=$("#"+f);if(!(f in o)){if(e.type==="checkbox")e.checked=false;else if(!f.startsWith("c_"))e.value="";return}if(e.type==="checkbox")e.checked=!!o[f];else e.value=o[f]})}
-function parseComps(){return $("#fComp").value.split(/\n+/).map(l=>{const p=l.split(/[;|\t]/).map(x=>parseFloat(x.replace(/[^\d.,]/g,"").replace(",",".")));return p[0]>300?p[0]:null}).filter(Boolean)}
-function calc(){
-  const m=byId($("#fModel").value),year=num("#fYear"),km=num("#fKm"),ask=num("#fAsk"),buy=num("#fBuy")||ask;
-  const prices=parseComps(),est=cote(m,year,km);
-  const resale=prices.length>=3?median(prices):est;
-  const regT=REG[+$("#fReg").value]?.[1]||0,cv=num("#fCv")||cvEst(m.cc),pro=$("#fStat").value==="micro";
-  const cg=regT*cv*0.5+11+2.76;
-  const rep=REPAIRS.reduce((s,[k])=>s+($("#r_"+k).checked?num("#c_"+k):0),0);
-  const accC=num("#fAccC"),accV=num("#fAccV"),misc=num("#fMisc"),target=num("#fTarget");
-  const sell=resale+accV,urssaf=pro?sell*0.123:0,costs=cg+rep+accC+misc+urssaf;
-  const margin=sell-buy-costs,maxBuy=sell-costs-target;
-  const lines=[["Revente estimée"+(prices.length>=3?` (médiane de ${prices.length} annonces)`:" (cote)"),resale],accV?["Plus-value accessoire",accV]:null,["Achat",-buy],[`Carte grise, ${cv} CV`,-cg],rep?["Remise en état",-rep]:null,accC?["Accessoire",-accC]:null,["Trajet, assurance, annonce",-misc],pro?["Cotisations micro, 12,3 %",-urssaf]:null].filter(Boolean);
-  const cls=margin>=target?"good":margin>=target*0.4?"mid":"bad";
-  $("#verdict").className="verdict "+cls;
-  $("#verdict").innerHTML=`<div class="w">${{good:"Bonne affaire",mid:"Juste, à négocier",bad:"À passer, ou négocier fort"}[cls]}</div><div class="big">${margin>=0?"+":""}${eur(margin)}</div><div class="mut">Marge nette estimée, ${buy?Math.round(margin/buy*100):0} % du prix d'achat</div><p style="margin:14px 0 6px">Achat maximum pour ${eur(target)} de marge : <b>${eur(maxBuy)}</b>${ask>maxBuy?`. Proposez ${eur(Math.min(maxBuy,ask*0.9))}.`:""}</p>`+lines.map(([l,v])=>`<div class="ln"><span>${esc(l)}</span><b>${v>0?"+":""}${eur(v)}</b></div>`).join("");
-  const all=prices.length?prices:[m.px[0],est,m.px[1]];
-  const lo=Math.min(...all,ask||Infinity)*0.95,hi=Math.max(...all,ask||0)*1.05,pos=v=>((v-lo)/(hi-lo)*100).toFixed(1);
-  const p25=pct(prices,.25);
-  $("#mkt").innerHTML=`<div class="bar">${prices.map(p=>`<i style="left:${pos(p)}%"></i>`).join("")}<i class="m" style="left:${pos(resale)}%"><span>${prices.length?"médiane":"cote"} ${eur(resale)}</span></i>${ask?`<i class="me" style="left:${pos(ask)}%"><span>annonce ${eur(ask)}</span></i>`:""}</div>`+
-  (prices.length?`<p class="mut" style="margin:0">${ask?`Cette annonce est ${ask<resale?`<b>${Math.round((1-ask/resale)*100)} % sous</b>`:`${Math.round((ask/resale-1)*100)} % au-dessus de`} la médiane de ${prices.length} annonces. `:""}Pour vendre vite, affichez vers ${eur(p25)}.</p>`:`<p class="mut" style="margin:0">Estimation depuis la fourchette du modèle. Ajoutez au moins 3 annonces comparables.</p>`);
-  $("#mRisk").innerHTML=list(m.r)+`<p class="note">Sur place : ${m.v.map(esc).join(" · ")}</p>`;
-  ls.set("motos.form",getForm());
-  return {m,year,km,ask,buy,resale,costs,margin,maxBuy};
+/* ---------- MES MODELES ---------- */
+function toggleFollow(id){followed=followed.includes(id)?followed.filter(x=>x!==id):[...followed,id];ls.set("modeles.suivis",followed);renderModels();toast(followed.includes(id)?"Modèle suivi":"Modèle retiré")}
+let mSort={k:"margin",d:-1};
+function sortRows(rows,s){return rows.sort((a,b)=>{const x=a[s.k],y=b[s.k];return (typeof x==="string"?x.localeCompare(y,"fr"):(x-y))*s.d})}
+function renderModels(){
+  const ms=followed.map(byId).filter(Boolean);
+  const brands=[...new Set(ms.map(brandOf))].sort((a,b)=>a.localeCompare(b,"fr"));
+  const bSel=$("#mBrand").value;
+  $("#mBrand").innerHTML=`<option value="">Toutes les marques</option>`+brands.map(b=>`<option ${b===bSel?"selected":""}>${esc(b)}</option>`).join("");
+  let rows=ms.map(m=>{const p=potentiel(m);return {m,brand:brandOf(m),name:m.n.replace(brandOf(m)+" ",""),cote:p.cote,buy:p.buy,margin:p.margin,roi:p.roi,liq:m.liq}});
+  if(bSel)rows=rows.filter(r=>r.brand===bSel);
+  if($("#mBudget").checked)rows=rows.filter(r=>r.buy<=H.budget);
+  sortRows(rows,mSort);
+  document.querySelectorAll("#mTable th[data-k]").forEach(th=>th.dataset.s=th.dataset.k===mSort.k?(mSort.d>0?"asc":"desc"):"");
+  $("#mTable tbody").innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.brand)}</td><td><b style="font-weight:600">${esc(r.name)}</b>${r.m.a2?' <span class="tag">A2</span>':""}</td><td>${eur(r.cote)}</td><td>${eur(r.buy)}${r.buy>H.budget?'<br><span class="mut">hors budget</span>':""}</td><td><b style="color:${r.margin>0?"var(--green)":"var(--red)"}">${eur(r.margin)}</b></td><td>${Math.round(r.roi)} %</td><td>${liq(r.liq)}</td><td class="acts"><button data-open="${esc(r.m.id)}">Fiche</button><button data-unf="${esc(r.m.id)}" aria-label="Ne plus suivre">Retirer</button></td></tr>`).join(""):`<tr><td colspan="8" class="mut">Aucun modèle${bSel?" pour cette marque":""}. Ajoutez-en avec « Ajouter un modèle ».</td></tr>`;
+  $("#mHint").textContent=`${ms.length} modèles suivis. Cliquez un en-tête pour trier.`;
+  const notF=allModels().filter(m=>!followed.includes(m.id));
+  $("#aPick").innerHTML=notF.length?notF.map(m=>`<option value="${esc(m.id)}">${esc(m.n)}</option>`).join(""):`<option value="">Toutes les fiches sont suivies</option>`;
 }
-function onModel(){$("#fCv").value=cvEst(byId($("#fModel").value).cc)}
-$("#fModel").addEventListener("change",()=>{onModel();calc()});
-$("#v-annonce").addEventListener("input",e=>{if(e.target.closest("#aiBox"))return;$("#sampleNote").hidden=true;calc()});
-$("#reset").addEventListener("click",()=>{setForm({fReg:$("#fReg").value,fStat:$("#fStat").value,fMisc:80,fAccC:0,fAccV:0,fTarget:$("#fTarget").value,fModel:$("#fModel").value});onModel();$("#aiFlags").hidden=true;$("#sampleNote").hidden=true;calc()});
-$("#copyMsg").addEventListener("click",async()=>{
-  const m=byId($("#fModel").value);
-  const t=`Bonjour, votre ${m.n} m'intéresse. Est-elle toujours disponible ? Avez-vous les factures d'entretien, et à quand remontent le kit chaîne et les pneus ? A-t-elle déjà chuté ? Le contrôle technique est-il fait ? Pouvez-vous me générer le rapport HistoVec ? Je peux venir la voir rapidement, paiement par virement instantané. Merci !`;
-  try{await navigator.clipboard.writeText(t);toast("Message copié")}catch(e){toast("Copie refusée par le navigateur")}
-});
-$("#saveDeal").addEventListener("click",()=>{
-  const r=calc();
-  saveDeal({name:`${r.m.n} ${r.year||""} ${r.km?r.km.toLocaleString("fr-FR")+" km":""}`.trim(),model:r.m.id,status:"Repérée",buy:r.buy,fees:Math.round(r.costs),sell:Math.round(r.resale),url:$("#fUrl").value,notes:`Marge estimée ${eur(r.margin)}, achat max ${eur(r.maxBuy)}`,created:Date.now()});
-  location.hash="suivi";
-});
+$("#mTable thead").addEventListener("click",e=>{const th=e.target.closest("th[data-k]");if(!th)return;mSort={k:th.dataset.k,d:mSort.k===th.dataset.k?-mSort.d:(["brand","name"].includes(th.dataset.k)?1:-1)};renderModels()});
+$("#mTable tbody").addEventListener("click",e=>{const o=e.target.closest("[data-open]"),u=e.target.closest("[data-unf]");if(o){pick(byId(o.dataset.open),null,1);location.hash="rechercher"}if(u)toggleFollow(u.dataset.unf)});
+$("#mBrand").addEventListener("change",renderModels);$("#mBudget").addEventListener("change",renderModels);
+$("#mAddBtn").onclick=()=>{$("#mAdd").hidden=false;$("#mAdd").scrollIntoView({block:"nearest",behavior:"smooth"})};
+$("#aCancel").onclick=()=>$("#mAdd").hidden=true;
+$("#aPickGo").onclick=()=>{const id=$("#aPick").value;if(id&&!followed.includes(id))toggleFollow(id)};
+$("#aSave").onclick=()=>{
+  const brand=$("#aBrand").value.trim(),name=$("#aName").value.trim(),p0=val("#aP0"),p1=val("#aP1"),y0=val("#aY0"),y1=val("#aY1")||NOW;
+  if(!brand||!name||!p0||!p1||!y0){$("#aMsg").textContent="Renseignez au moins la marque, le modèle, les années et les deux prix.";return}
+  const m={id:"c"+uid(),brand,n:brand+" "+name,cc:val("#aCc"),s:$("#aSeg").value.trim()||"Moto",y:`${y0} → ${y1}`,px:[Math.min(p0,p1),Math.max(p0,p1)],py:[Math.min(y0,y1),Math.max(y0,y1)],q:$("#aQ").value.trim()||name.toLowerCase(),liq:+$("#aLiq").value,a2:+$("#aA2").value,r:$("#aRisk").value.split("\n").map(x=>x.trim()).filter(Boolean),v:[],p:[],perso:1};
+  custom.push(m);ls.set("modeles.perso",custom);followed.push(m.id);ls.set("modeles.suivis",followed);
+  ["aBrand","aName","aCc","aSeg","aY0","aY1","aP0","aP1","aQ","aRisk"].forEach(id=>$("#"+id).value="");$("#aMsg").textContent="";
+  renderModels();fillModelSelects();toast("Modèle ajouté");
+};
+const HK=[["hTarget","target"],["hBudget","budget"],["hDisc","disc"],["hRep","rep"],["hMisc","misc"],["hAge","age"],["hKm","km"],["hReg","reg"],["hStat","stat"]];
+function fillH(){HK.forEach(([id,k])=>$("#"+id).value=H[k])}
+HK.forEach(([id,k])=>$("#"+id).addEventListener("input",()=>{H[k]=k==="stat"?$("#"+id).value:val("#"+id);ls.set("hypotheses",{...H});renderModels();if(cur)renderResult()}));
 
 /* ---------- SUIVI ---------- */
-function renderDeals(){
-  const sold=deals.filter(d=>d.status==="Vendue"),held=deals.filter(d=>["Achetée","En vente"].includes(d.status));
+let vehicles=ls.get("vehicules",null);
+if(!vehicles){vehicles=(ls.get("motos.deals",[])||[]).map(d=>({id:d.id||uid(),model:d.model||"",name:d.name||"",status:d.status==="Contactée"||d.status==="Vue"?"Repérée":(d.status||"Repérée"),buy:d.buy||0,fees:d.fees||0,sell:d.sell||0,url:d.url||"",notes:d.notes||"",dBuy:d.dBuy||"",dSell:d.dSell||"",created:d.created||Date.now()}));ls.set("vehicules",vehicles)}
+const ST=["Repérée","Achetée","En vente","Vendue"];
+let vSort={k:"status",d:1},vStat="",editId=null;
+const vBrand=v=>{const m=byId(v.model);return m?brandOf(m):(v.name.split(" ")[0]||"Autre")};
+const vName=v=>{const m=byId(v.model);return [m?m.n.replace(brandOf(m)+" ",""):"",v.name,v.year].filter(Boolean).join(" · ")};
+function addVehicle(v){vehicles.push({id:uid(),created:Date.now(),name:"",dBuy:"",dSell:"",...v});ls.set("vehicules",vehicles);renderVehicles()}
+function renderVehicles(){
+  const sold=vehicles.filter(d=>d.status==="Vendue"),held=vehicles.filter(d=>["Achetée","En vente"].includes(d.status));
   const realised=sold.reduce((s,d)=>s+(+d.sell||0)-(+d.buy||0)-(+d.fees||0),0);
   const engaged=held.reduce((s,d)=>s+(+d.buy||0)+(+d.fees||0),0);
   const days=sold.filter(d=>d.dBuy&&d.dSell).map(d=>(new Date(d.dSell)-new Date(d.dBuy))/864e5);
-  $("#kpis").innerHTML=[["Marge réalisée",eur(realised)],["Capital immobilisé",eur(engaged)],["Motos vendues",sold.length],["Détention moyenne",days.length?Math.round(days.reduce((a,b)=>a+b,0)/days.length)+" j":"–"]].map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join("");
-  const order=d=>STATUS.indexOf(d.status);
-  $("#dTable tbody").innerHTML=deals.length?[...deals].sort((a,b)=>order(a)-order(b)||(b.created||0)-(a.created||0)).map(d=>{
-    const mg=(+d.sell||0)-(+d.buy||0)-(+d.fees||0);
-    const link=/^https:\/\//.test(d.url||"")?` · <a href="${esc(d.url)}" target="_blank" rel="noopener">annonce</a>`:"";
-    return `<tr><td><b style="font-weight:600">${esc(d.name)}</b>${link}<br><span class="mut">${esc(d.notes||"")}</span></td><td><span class="status ${d.status==="Vendue"?"v":""}">${esc(d.status)}</span></td><td>${eur(+d.buy)}</td><td>${eur(+d.fees)}</td><td>${eur(+d.sell)}${d.status==="Vendue"?"":' <span class="mut">est.</span>'}</td><td><b style="color:${mg>=0?"var(--green)":"var(--red)"}">${eur(mg)}</b></td><td><button data-edit="${esc(d.id)}">Modifier</button></td></tr>`;
-  }).join(""):`<tr><td colspan="7" class="mut">Aucune moto suivie pour l'instant. Analysez une annonce, puis « Ajouter au suivi ».</td></tr>`;
+  $("#kpis").innerHTML=[["Marge réalisée",eur(realised)],["Capital immobilisé",eur(engaged)],["Trésorerie libre",eur(H.budget-engaged)],["Motos vendues",sold.length],["Détention moyenne",days.length?Math.round(days.reduce((a,b)=>a+b,0)/days.length)+" j":"–"]].map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join("");
+  const brands=[...new Set(vehicles.map(vBrand))].sort((a,b)=>a.localeCompare(b,"fr")),bSel=$("#sBrand").value;
+  $("#sBrand").innerHTML=`<option value="">Toutes les marques</option>`+brands.map(b=>`<option ${b===bSel?"selected":""}>${esc(b)}</option>`).join("");
+  $("#sStat").innerHTML=["",...ST].map(s=>`<a href="#suivi" data-st="${s}" ${s===vStat?"aria-current":""}>${s||"Tous"} <span class="mut">${(s?vehicles.filter(v=>v.status===s):vehicles).length}</span></a>`).join("");
+  let rows=vehicles.map(v=>({v,brand:vBrand(v),name:vName(v),status:ST.indexOf(v.status),buy:+v.buy||0,fees:+v.fees||0,sell:+v.sell||0,margin:(+v.sell||0)-(+v.buy||0)-(+v.fees||0)}));
+  if(bSel)rows=rows.filter(r=>r.brand===bSel);if(vStat)rows=rows.filter(r=>r.v.status===vStat);
+  sortRows(rows,vSort);
+  document.querySelectorAll("#vTable th[data-k]").forEach(th=>th.dataset.s=th.dataset.k===vSort.k?(vSort.d>0?"asc":"desc"):"");
+  $("#vTable tbody").innerHTML=rows.length?rows.map(({v,brand,name,margin})=>{
+    const link=/^https:\/\//.test(v.url||"")?` · <a href="${esc(v.url)}" target="_blank" rel="noopener">annonce</a>`:"";
+    return `<tr><td>${esc(brand)}</td><td><b style="font-weight:600">${esc(name||"Sans nom")}</b>${link}${v.notes?`<br><span class="mut">${esc(v.notes)}</span>`:""}</td><td><select class="inl" data-stat="${esc(v.id)}" aria-label="Statut">${ST.map(s=>`<option ${s===v.status?"selected":""}>${s}</option>`).join("")}</select></td><td>${eur(+v.buy)}</td><td>${eur(+v.fees)}</td><td>${eur(+v.sell)}${v.status==="Vendue"?"":' <span class="mut">est.</span>'}</td><td><b style="color:${margin>=0?"var(--green)":"var(--red)"}">${eur(margin)}</b></td><td class="acts"><button data-edit="${esc(v.id)}">Modifier</button><button data-del="${esc(v.id)}" style="color:var(--red)">Supprimer</button></td></tr>`;
+  }).join(""):`<tr><td colspan="8" class="mut">Aucun véhicule. Ajoutez-en un, ou depuis une fiche modèle avec « Ajouter à mon suivi ».</td></tr>`;
 }
-function saveDeal(d){
-  d.id=d.id||("d"+Date.now().toString(36));
-  const i=deals.findIndex(x=>x.id===d.id);if(i>=0)deals[i]=d;else deals.push(d);
-  renderDeals();
-  ls.set("motos.deals",deals);toast("Enregistré")
+$("#sBrand").addEventListener("change",renderVehicles);
+$("#sStat").addEventListener("click",e=>{const a=e.target.closest("[data-st]");if(!a)return;e.preventDefault();vStat=a.dataset.st;renderVehicles()});
+$("#vTable thead").addEventListener("click",e=>{const th=e.target.closest("th[data-k]");if(!th)return;vSort={k:th.dataset.k,d:vSort.k===th.dataset.k?-vSort.d:(["brand","name","status"].includes(th.dataset.k)?1:-1)};renderVehicles()});
+$("#vTable tbody").addEventListener("change",e=>{const s=e.target.closest("[data-stat]");if(!s)return;const v=vehicles.find(x=>x.id===s.dataset.stat);v.status=s.value;const t=new Date(),d=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;if(s.value==="Achetée"&&!v.dBuy)v.dBuy=d;if(s.value==="Vendue"&&!v.dSell)v.dSell=d;ls.set("vehicules",vehicles);renderVehicles()});
+$("#vTable tbody").addEventListener("click",e=>{
+  const ed=e.target.closest("[data-edit]"),dl=e.target.closest("[data-del]");
+  if(ed)openEdit(vehicles.find(x=>x.id===ed.dataset.edit));
+  if(dl){if(dl.dataset.arm!=="1"){dl.dataset.arm="1";dl.textContent="Confirmer";setTimeout(()=>{if(dl.isConnected){dl.dataset.arm="";dl.textContent="Supprimer"}},4000);return}
+    vehicles=vehicles.filter(x=>x.id!==dl.dataset.del);ls.set("vehicules",vehicles);renderVehicles();toast("Véhicule supprimé")}
+});
+function openEdit(v){
+  editId=v?.id||null;v=v||{status:"Repérée"};
+  $("#vEditT").textContent=editId?"Modifier le véhicule":"Nouveau véhicule";
+  $("#eModel").value=v.model||"";$("#eName").value=v.name||"";$("#eYear").value=v.year||"";$("#eKm").value=v.km||"";$("#eStatus").value=v.status||"Repérée";$("#eBuy").value=v.buy||"";$("#eFees").value=v.fees||"";$("#eSell").value=v.sell||"";$("#eDb").value=v.dBuy||"";$("#eDs").value=v.dSell||"";$("#eUrl").value=v.url||"";$("#eNotes").value=v.notes||"";
+  $("#eDel").hidden=!editId;$("#vEdit").hidden=false;$("#vEdit").scrollIntoView({block:"nearest",behavior:"smooth"});
 }
-$("#dTable").addEventListener("click",e=>{
-  const b=e.target.closest("[data-edit]");if(!b)return;
-  const d=deals.find(x=>x.id===b.dataset.edit);if(!d)return;editId=d.id;
-  $("#eName").value=d.name||"";$("#eStatus").value=d.status||"Repérée";$("#eBuy").value=d.buy||"";$("#eFees").value=d.fees||"";$("#eSell").value=d.sell||"";$("#eDb").value=d.dBuy||"";$("#eDs").value=d.dSell||"";$("#eUrl").value=d.url||"";$("#eNotes").value=d.notes||"";
-  $("#editBox").hidden=false;$("#editBox").scrollIntoView({block:"nearest"});
-});
-$("#eSave").addEventListener("click",()=>{
-  const old=deals.find(x=>x.id===editId)||{};
-  saveDeal({...old,id:editId,name:$("#eName").value,status:$("#eStatus").value,buy:+$("#eBuy").value||0,fees:+$("#eFees").value||0,sell:+$("#eSell").value||0,dBuy:$("#eDb").value,dSell:$("#eDs").value,url:$("#eUrl").value,notes:$("#eNotes").value});
-  $("#editBox").hidden=true;
-});
-$("#eCancel").addEventListener("click",()=>$("#editBox").hidden=true);
-$("#eDel").addEventListener("click",()=>{
-  const b=$("#eDel");
-  if(b.dataset.arm!=="1"){b.dataset.arm="1";b.textContent="Confirmer la suppression";return}
-  b.dataset.arm="";b.textContent="Supprimer";
-  deals=deals.filter(x=>x.id!==editId);ls.set("motos.deals",deals);
-  $("#editBox").hidden=true;renderDeals();
-});
+$("#vAddBtn").onclick=()=>openEdit(null);
+$("#eCancel").onclick=()=>$("#vEdit").hidden=true;
+$("#eSave").onclick=()=>{
+  const data={model:$("#eModel").value,name:$("#eName").value.trim(),year:$("#eYear").value,km:$("#eKm").value,status:$("#eStatus").value,buy:val("#eBuy"),fees:val("#eFees"),sell:val("#eSell"),dBuy:$("#eDb").value,dSell:$("#eDs").value,url:$("#eUrl").value.trim(),notes:$("#eNotes").value.trim()};
+  if(!data.model&&!data.name){toast("Choisissez un modèle ou donnez un nom");return}
+  if(editId)Object.assign(vehicles.find(x=>x.id===editId),data);else vehicles.push({id:uid(),created:Date.now(),...data});
+  ls.set("vehicules",vehicles);$("#vEdit").hidden=true;renderVehicles();toast("Enregistré");
+};
+$("#eDel").onclick=()=>{const b=$("#eDel");if(b.dataset.arm!=="1"){b.dataset.arm="1";b.textContent="Confirmer la suppression";return}b.dataset.arm="";b.textContent="Supprimer";vehicles=vehicles.filter(x=>x.id!==editId);ls.set("vehicules",vehicles);$("#vEdit").hidden=true;renderVehicles()};
+$("#eCg").onclick=()=>{const m=byId($("#eModel").value);if(m){$("#cModel").value=m.id;cgFromModel()}location.hash="cartegrise"};
+
+/* ---------- CARTE GRISE (onglet) ---------- */
+function cgFromModel(){const m=byId($("#cModel").value);if(m){$("#cCc").value=m.cc||"";$("#cCv").value=cvOf(m)||""}cgCalc()}
+function cgCalc(){
+  const type=$("#cType").value,cv=val("#cCv")||cvFromCc(val("#cCc")),reg=+$("#cReg").value,pro=$("#cPro").checked;
+  const r=carteGrise({cv,reg,type,pro});
+  ls.set("cg",{type,reg,pro});
+  $("#cCc").disabled=$("#cCv").disabled=type!=="moto";
+  if(pro){$("#cOut").innerHTML=`<div class="w">Professionnel</div><div class="big">0 €</div><p class="mut">Avec une déclaration d'achat et le certificat W garage, la carte grise n'est pas refaite au nom du négociant.</p>`;$("#cRegs").innerHTML="";return}
+  $("#cOut").className="verdict";
+  $("#cOut").innerHTML=`<div class="w">${type==="moto"?`${cv||"?"} CV fiscaux · ${esc(REG[reg][0])}`:type==="cyclo"?"Cyclomoteur":"Deux-roues électrique"}</div><div class="big">${r.total.toFixed(2).replace(".",",")} €</div>
+<div class="ln"><span>Taxe régionale (Y.1) : ${cv} CV × ${String(r.t).replace(".",",")} € × 50 %</span><b>${r.y1.toFixed(2).replace(".",",")} €</b></div>
+<div class="ln"><span>Taxe de gestion (Y.4)</span><b>11,00 €</b></div>
+<div class="ln"><span>Sous-total arrondi à l'euro</span><b>${r.arr},00 €</b></div>
+<div class="ln"><span>Redevance d'acheminement (Y.5)</span><b>2,76 €</b></div>
+${type==="moto"&&!val("#cCv")?`<p class="note">CV déduits de la cylindrée : vérifiez la case P.6 de la carte grise.</p>`:""}`;
+  const rows=REG.map((rg,i)=>[rg[0],carteGrise({cv,reg:i,type}).total]).sort((a,b)=>a[1]-b[1]);
+  const max=Math.max(...rows.map(x=>x[1]))||1;
+  $("#cRegs").innerHTML=rows.map(([n,t])=>`<div class="hb ${n===REG[reg][0]?"me":""}"><span>${esc(n)}</span><i style="width:${(t/max*100).toFixed(1)}%"></i><b>${t.toFixed(2).replace(".",",")} €</b></div>`).join("");
+}
+["cType","cCc","cCv","cReg","cPro"].forEach(id=>$("#"+id).addEventListener("input",()=>{if(id==="cCc")$("#cCv").value="";cgCalc()}));
+$("#cModel").addEventListener("change",cgFromModel);
+
+/* ---------- Selects communs ---------- */
+function fillModelSelects(){
+  const opts=allModels().slice().sort((a,b)=>a.n.localeCompare(b.n,"fr")).map(m=>`<option value="${esc(m.id)}">${esc(m.n)}</option>`).join("");
+  const e=$("#eModel").value,c=$("#cModel").value;
+  $("#eModel").innerHTML=`<option value="">Autre (désignation libre)</option>`+opts;$("#eModel").value=e;
+  $("#cModel").innerHTML=`<option value="">Saisie libre</option>`+opts;$("#cModel").value=c;
+}
+const regOpts=REG.map(([r,t],i)=>`<option value="${i}">${esc(r)} · ${String(t).replace(".",",")} €/CV</option>`).join("");
+$("#hReg").innerHTML=regOpts;$("#cReg").innerHTML=regOpts;
+$("#eStatus").innerHTML=ST.map(s=>`<option>${s}</option>`).join("");
 
 /* ---------- ROUTAGE ---------- */
-const VIEWS=["rechercher","annonce","suivi","methode"];
+const VIEWS=["rechercher","modeles","suivi","cartegrise","methode"];
 function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"rechercher";
   VIEWS.forEach(x=>$("#v-"+x).hidden=x!==v);
   document.querySelectorAll("#nav a").forEach(a=>a.toggleAttribute("aria-current",a.getAttribute("href")==="#"+v));
+  window.scrollTo(0,0);
 }
 addEventListener("hashchange",route);
 
 /* ---------- DÉMARRAGE ---------- */
-const saved=ls.get("motos.form",null);
-setForm(saved||SAMPLE);if(saved)$("#sampleNote").hidden=true;
-if(!$("#fCv").value)onModel();
-deals=ls.get("motos.deals",[]);
+fillModelSelects();fillH();
+const cg0=ls.get("cg",{type:"moto",reg:H.reg,pro:false});$("#cType").value=cg0.type;$("#cReg").value=cg0.reg;$("#cPro").checked=!!cg0.pro;$("#cModel").value="mt07";cgFromModel();
+renderModels();renderVehicles();route();
 const last=ls.get("motos.last",null);
-calc();renderDeals();route();
-if(last?.id)pick(byId(last.id),null,1);else if(last?.free)pick(null,last.free,1);else renderResult();
-
-/* Lecture d'annonce, sans connexion */
-const SIGNES=[[/accident|accident[ée]e|sinistr|[ée]pave|vge|vei\b/i,"Mention d'accident ou de sinistre : demandez le rapport d'expertise et HistoVec."],[/pour pi[eè]ces|non roulante|ne d[ée]marre|hs\b|en panne/i,"Moto non roulante ou pour pièces : chiffrez la réparation avant tout."],[/sans carte grise|pas de carte grise|carte grise perdue|import|export|w garage/i,"Papiers incomplets ou import : risque administratif, vérifiez avant de vous déplacer."],[/chut|glissade|petite chute/i,"Chute signalée : contrôlez cadre, té de fourche, leviers et sélecteur."],[/urgent|cause d[ée]m[ée]nagement|cause d[ée]part|mandat|western|paiement s[ée]curis[ée] uniquement|livraison possible/i,"Formule souvent utilisée dans les arnaques : ne versez rien avant d'avoir vu la moto."],[/bruit|fuite|claque|cliquetis|voyant/i,"Défaut mécanique évoqué : faites-le préciser et chiffrez-le."],[/sans facture|pas de facture|entretien moi-m[eê]me|entretenue par mes soins/i,"Entretien sans factures : négociez en conséquence."]];
-const ATOUTS=[[/factures?|carnet|entretien (fait )?(chez|en concession|r[ée]seau)/i,"Factures ou carnet d'entretien mentionnés."],[/premi[eè]re main|1[eè]re main/i,"Première main."],[/garantie/i,"Garantie mentionnée."],[/r[ée]vision|vidange|kit cha[iî]ne|pneus? neufs?/i,"Entretien récent mentionné : demandez les factures."],[/ct ok|contr[oô]le technique (ok|fait|vierge)/i,"Contrôle technique fait."],[/bridable|brid[ée]e|a2/i,"Version A2 ou bridable : clientèle jeunes permis, bonne liquidité."]];
-const ACCS=/(akrapovic|arrow|termignoni|sc[- ]?project|leovince|ixil|yoshimura|mivv|ligne compl[eè]te|silencieux|quickshifter|valises?|top[- ]?case|crash[- ]?bars?|sabot|poign[ée]es chauffantes|bulle|gps|r[ée]tros? court)/gi;
-const nb=t=>parseInt(String(t).replace(/[^\d]/g,""),10);
-$("#aiGo").addEventListener("click",()=>{
-  const txt=$("#aiText").value.trim();
-  if(!txt){$("#aiOut").textContent="Collez d'abord le texte de l'annonce.";return}
-  const hits=find(txt.split(/\n/)[0])[0]||MODELS.find(m=>norm(txt).includes(norm(m.q)));
-  if(hits){$("#fModel").value=hits.id;onModel()}
-  const prix=[...txt.matchAll(/(\d{1,2}[ .  ]?\d{3})\s*(€|euros?|eur\b)/gi)].map(m=>nb(m[1])).filter(v=>v>=500&&v<60000);
-  const km=[...txt.matchAll(/(\d{1,3}(?:[ .  ]?\d{3})?)\s*(km|kms|kilom)/gi)].map(m=>nb(m[1])).filter(v=>v>=100&&v<300000);
-  const an=[...txt.matchAll(/\b(19[89]\d|20[0-3]\d)\b/g)].map(m=>+m[1]).filter(v=>v<=NOW);
-  if(prix[0]){$("#fAsk").value=prix[0];$("#fBuy").value=Math.round(prix[0]*0.92/50)*50}
-  if(km[0])$("#fKm").value=km[0];
-  if(an[0])$("#fYear").value=an[0];
-  const sig=SIGNES.filter(([r])=>r.test(txt)).map(x=>x[1]),at=ATOUTS.filter(([r])=>r.test(txt)).map(x=>x[1]);
-  const acc=[...new Set((txt.match(ACCS)||[]).map(a=>a.toLowerCase()))];
-  if(/kit cha[iî]ne (neuf|r[ée]cent|fait)/i.test(txt))$("#r_chain").checked=false;
-  const L=(t,a)=>a.length?`<p style="margin:14px 0 0;font-weight:600">${t}</p>${list(a)}`:"";
-  const m=hits;
-  $("#aiFlags").innerHTML=`<h3>Ce que dit l'annonce</h3><p class="mut" style="margin:0">${m?esc(m.n):"Modèle non reconnu"} · ${an[0]||"année ?"} · ${km[0]?km[0].toLocaleString("fr-FR")+" km":"km ?"} · ${prix[0]?eur(prix[0]):"prix ?"}</p>${L("Points d'attention",sig)}${L("Atouts",at)}${L("Accessoires repérés",acc)}${L("À demander au vendeur",["Factures d'entretien et date du kit chaîne et des pneus","La moto a-t-elle déjà chuté ?","Rapport HistoVec et certificat de non-gage","Contrôle technique : date et résultat"])}<p class="note">Lecture automatique simple : vérifiez les champs remplis. Prix négocié prérempli à −8 %.</p>`;
-  $("#aiFlags").hidden=false;$("#sampleNote").hidden=true;
-  $("#aiOut").textContent=m?"Champs remplis. Ajoutez des comparables pour affiner.":"Modèle non reconnu : choisissez-le dans la liste.";
-  calc();
-});
+if(last?.id&&byId(last.id))pick(byId(last.id),null,1);else if(last?.free)pick(null,last.free,1);else renderResult();
 window.api?.version?.().then(v=>{$("#ver").textContent="Achat-Vente, version "+v}).catch(()=>{});
 })();
 </script>
