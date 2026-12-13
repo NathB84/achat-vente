@@ -1,0 +1,17 @@
+appId: fr.nath.achatvente
+productName: Achat-Vente
+directories:
+  output: dist
+  buildResources: resources
+files:
+  - main.js
+  - preload.js
+  - renderer/**/*
+  - package.json
+mac:
+  category: public.app-category.business
+  icon: resources/icon.png
+  target: [dmg]
+  identity: null
+dmg:
+  title: Achat-Vente
