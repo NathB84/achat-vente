@@ -220,8 +220,13 @@ begin
   end loop;
 end $$;
 
+-- Droits d'accès explicites : nécessaires quand l'option « exposer automatiquement les nouvelles tables » est désactivée dans Supabase.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
 grant execute on function rejoindre_equipe(text) to authenticated;
 grant execute on function est_membre() to authenticated;
+grant execute on function montant(int) to authenticated;
 
 -- ---------------------------------------------------------------- Temps réel (les changements de l'un s'affichent chez l'autre)
 do $$
