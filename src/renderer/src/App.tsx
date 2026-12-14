@@ -1,13 +1,14 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, Bike, Database, LayoutDashboard, LineChart, ReceiptEuro, Search, Settings, Layers } from 'lucide-react'
+import { BookOpen, Bike, Check, Database, LayoutDashboard, LineChart, ReceiptEuro, Search, Settings, Layers } from 'lucide-react'
 import { modeleDepuisTitre, validerAnnonceLue } from '@shared/calculs'
 import { euros, km } from '@shared/format'
 import { cx } from './components/ui'
 import { Avatar } from './components/communs'
 import { Palette } from './components/Palette'
 import { av } from './lib/av'
-import { enregistrerAnnonce, exporterTout } from './lib/base'
+import { enregistrerAnnonce, exporterTout, TABLES_SAUVEGARDE } from './lib/base'
+import { signalerChangement, useSurChangement } from './lib/donnees'
 import { useEquipe } from './lib/equipe'
 import { useToast } from './lib/toast'
 import { PageTableauDeBord } from './pages/TableauDeBord'
@@ -42,7 +43,7 @@ const RACCOURCIS: Record<string, string> = { '1': '/', '2': '/rechercher', '3': 
 
 export function App() {
   const naviguer = useNavigate()
-  const { membres, moi, modeles, session } = useEquipe()
+  const { membres, moi, modeles, session, enLigne } = useEquipe()
   const { afficher } = useToast()
   const [palette, setPalette] = useState(false)
   const [version, setVersion] = useState('')
@@ -89,21 +90,40 @@ export function App() {
     [modeles]
   )
 
-  // Sauvegarde automatique sur cet ordinateur : une par jour au plus
-  useEffect(() => {
-    const verifier = async () => {
-      try {
-        const { liste } = await av().sauvegardes()
-        if (liste[0] && Date.now() - new Date(liste[0].date).getTime() < 20 * 3600_000) return
-        await av().ecrireSauvegarde(JSON.stringify(await exporterTout()), 'auto')
-      } catch (e) {
-        afficher('erreur', `Sauvegarde automatique impossible : ${(e as Error).message}`)
-      }
+  // Sauvegarde automatique sur cet ordinateur : à l'ouverture, puis deux minutes après chaque changement
+  // (fait ici ou par l'associé). Aucune action à faire : les données elles-mêmes sont enregistrées
+  // dans la base commune au moment où on les modifie.
+  const minuteurSauvegarde = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const sauvegarder = useRef(async () => {
+    try {
+      await av().ecrireSauvegarde(JSON.stringify(await exporterTout()), 'auto')
+      signalerChangement('sauvegardes')
+    } catch (e) {
+      afficher('erreur', `Sauvegarde automatique impossible : ${(e as Error).message}`)
     }
-    void verifier()
-    const t = setInterval(verifier, 3 * 3600_000)
-    return () => clearInterval(t)
-  }, [afficher])
+  })
+  useEffect(() => {
+    void av().sauvegardes().then(({ liste }) => {
+      if (!liste[0] || Date.now() - new Date(liste[0].date).getTime() > 3600_000) void sauvegarder.current()
+    })
+    return () => clearTimeout(minuteurSauvegarde.current)
+  }, [])
+  useSurChangement([...TABLES_SAUVEGARDE], () => {
+    clearTimeout(minuteurSauvegarde.current)
+    minuteurSauvegarde.current = setTimeout(() => void sauvegarder.current(), Number(localStorage.getItem('av-delai-sauvegarde')) || 2 * 60_000)
+  })
+
+  // Prévenir quand l'associé ouvre l'application
+  const dejaVus = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    const monEmail = session?.user.email?.toLowerCase()
+    const autresEnLigne = enLigne.filter((e) => e !== monEmail)
+    // On ne prévient qu'une fois sa propre présence enregistrée : ceux déjà là à l'ouverture ne déclenchent rien.
+    if (dejaVus.current && enLigne.includes(monEmail ?? '')) {
+      for (const e of autresEnLigne) if (!dejaVus.current.has(e)) afficher('info', `${membres.find((m) => m.email.toLowerCase() === e)?.nom ?? e} vient de se connecter`)
+    }
+    if (!dejaVus.current || enLigne.includes(monEmail ?? '')) dejaVus.current = new Set(autresEnLigne)
+  }, [enLigne, membres, session, afficher])
 
   useEffect(() => av().surMiseAJour((v) => afficher('info', `La version ${v} est prête.`, { libelle: 'Redémarrer', faire: () => void av().installerMiseAJour() })), [afficher])
 
@@ -135,12 +155,25 @@ export function App() {
         </nav>
         <div className="border-t border-ligne px-3 pt-2 pb-4">
           <LienNav vers="/reglages" libelle="Réglages" icone={Settings} raccourci={mac ? '⌘,' : undefined} teinte="#8e8e93" />
-          <div className="mt-2 flex items-center gap-2 px-2.5">
-            <Avatar email={session?.user.email} nom={moi?.nom} />
-            <span className="min-w-0 flex-1 truncate text-[12px] text-texte-2">{moi?.nom ?? session?.user.email}</span>
-            <span className="flex -space-x-1.5">{autres.map((m) => <span key={m.email} className="rounded-full ring-2 ring-[var(--barre)]"><Avatar email={m.email} nom={m.nom} taille={20} /></span>)}</span>
+          <div className="mt-2 flex flex-col gap-1.5 px-2.5">
+            <div className="flex items-center gap-2">
+              <Avatar email={session?.user.email} nom={moi?.nom} enLigne />
+              <span className="min-w-0 flex-1 truncate text-[12px] text-texte-2">{moi?.nom ?? session?.user.email} <span className="text-texte-3">(vous)</span></span>
+            </div>
+            {autres.map((m) => {
+              const present = enLigne.includes(m.email.toLowerCase())
+              return (
+                <div key={m.email} className="flex items-center gap-2" title={present ? `${m.nom} a l’application ouverte en ce moment` : `${m.nom} n’est pas connecté`}>
+                  <Avatar email={m.email} nom={m.nom} enLigne={present} />
+                  <span className="min-w-0 flex-1 truncate text-[12px] text-texte-2">{m.nom}</span>
+                  <span className={cx('text-[11px]', present ? 'font-medium text-[#248a3d] dark:text-[#30d158]' : 'text-texte-3')}>{present ? 'En ligne' : 'Hors ligne'}</span>
+                </div>
+              )
+            })}
           </div>
-          <p className="mt-2 px-2.5 text-[11px] text-texte-3">Achat-Vente · version {version}</p>
+          <p className="mt-2.5 flex items-center gap-1 px-2.5 text-[11px] text-texte-3" title="Chaque modification est enregistrée aussitôt dans la base commune, et une copie de secours est faite sur cet ordinateur.">
+            <Check size={12} className="text-[#34c759]" /> Tout est enregistré · v{version}
+          </p>
         </div>
       </aside>
       <main className="fond-halo relative min-w-0 flex-1 overflow-y-auto bg-fond">

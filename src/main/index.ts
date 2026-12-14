@@ -10,7 +10,9 @@ app.setName('Achat-Vente')
 app.commandLine.appendSwitch('lang', 'fr-FR')
 if (process.env.AV_DATA_DIR) app.setPath('userData', process.env.AV_DATA_DIR)
 
-const GARDER = 60 // sauvegardes conservées
+// Sauvegardes conservées : les 30 plus récentes, puis la dernière de chaque jour pendant 90 jours.
+const GARDER_RECENTES = 30
+const GARDER_JOURS = 90
 let fenetre: BrowserWindow | null = null
 
 // ---------------------------------------------------------------- Connexion à la base
@@ -41,6 +43,16 @@ function listerSauvegardes(): Sauvegarde[] {
     })
     .sort((a, b) => b.date.localeCompare(a.date))
 }
+function nettoyerSauvegardes() {
+  const jours = new Set<string>()
+  const limite = Date.now() - GARDER_JOURS * 86400_000
+  listerSauvegardes().forEach((s, i) => {
+    const jour = s.date.slice(0, 10)
+    const garder = i < GARDER_RECENTES || (!jours.has(jour) && new Date(s.date).getTime() > limite)
+    jours.add(jour)
+    if (!garder) rmSync(s.chemin, { force: true })
+  })
+}
 function ecrireSauvegarde(contenu: string, raison: string): Sauvegarde {
   const d = dossierSauvegardes()
   mkdirSync(d, { recursive: true })
@@ -50,7 +62,7 @@ function ecrireSauvegarde(contenu: string, raison: string): Sauvegarde {
   const tmp = join(d, `${nom}.tmp`)
   writeFileSync(tmp, contenu)
   renameSync(tmp, join(d, nom))
-  for (const s of listerSauvegardes().slice(GARDER)) rmSync(s.chemin, { force: true })
+  nettoyerSauvegardes()
   return listerSauvegardes().find((s) => s.fichier === nom)!
 }
 

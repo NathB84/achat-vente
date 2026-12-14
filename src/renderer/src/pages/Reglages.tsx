@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Calculator, CloudUpload, Database, FolderOpen, History, LogOut, RotateCcw, Save, UserMinus, UserPlus, Users } from 'lucide-react'
+import { Calculator, CheckCircle2, Database, FolderOpen, History, LogOut, RotateCcw, Save, UserMinus, UserPlus, Users } from 'lucide-react'
 import { REGIONS } from '@shared/donnees-initiales'
 import { dateFr, depuis } from '@shared/format'
 import type { Hypotheses, Sauvegarde } from '@shared/types'
@@ -9,6 +9,7 @@ import { av } from '../lib/av'
 import { ajouterMembre, enregistrerHypotheses, exporterTout, importerV1, renommerMembre, restaurer, retirerMembre, sb, type FichierSauvegarde } from '../lib/base'
 import { useEquipe } from '../lib/equipe'
 import { useToast } from '../lib/toast'
+import { useSurChangement } from '../lib/donnees'
 
 export function PageReglages() {
   return (
@@ -121,18 +122,8 @@ function Sauvegardes() {
   const [occupe, setOccupe] = useState(false)
   const charger = () => void av().sauvegardes().then(setEtat)
   useEffect(charger, [])
-  const sauvegarder = async () => {
-    setOccupe(true)
-    try {
-      await av().ecrireSauvegarde(JSON.stringify(await exporterTout()), 'manuelle')
-      afficher('succes', 'Sauvegarde créée')
-      charger()
-    } catch (e) {
-      afficher('erreur', (e as Error).message)
-    } finally {
-      setOccupe(false)
-    }
-  }
+  useSurChangement(['sauvegardes'], charger)
+  const derniere = etat?.liste[0]
   const restaurerFichier = async (chemin: string | null) => {
     const texte = await av().lireSauvegarde(chemin)
     if (!texte) return
@@ -156,8 +147,9 @@ function Sauvegardes() {
     }
   }
   return (
-    <Carte titre="Sauvegardes" icone={Save} action={<Bouton petit variante="principal" icone={CloudUpload} disabled={occupe} onClick={() => void sauvegarder()}>Sauvegarder maintenant</Bouton>}>
-      <p className="text-[13px] leading-relaxed text-texte-2">Une copie complète de la base commune est enregistrée sur cet ordinateur une fois par jour, à l’ouverture. Chaque associé a donc ses propres copies. Les 60 dernières sont gardées.</p>
+    <Carte titre="Sauvegardes" icone={Save}>
+      <p className="text-[13px] leading-relaxed text-texte-2">Rien à faire : tout ce que vous faites est enregistré aussitôt dans la base commune. En plus, une copie de secours complète est faite automatiquement sur cet ordinateur, à l’ouverture puis quelques minutes après chaque changement (le vôtre ou celui de votre associé). Les 30 plus récentes sont gardées, puis une par jour pendant 3 mois.</p>
+      <p className="mt-2 flex items-center gap-1.5 text-[12.5px] text-texte-2"><CheckCircle2 size={14} className="text-[#34c759]" />{derniere ? <>Dernière copie {depuis(derniere.date)}</> : 'Première copie en cours…'}</p>
       <div className="mt-3 flex items-center gap-2 rounded-xl bg-surface-2/60 px-3 py-2 text-[12px] text-texte-2">
         <FolderOpen size={14} className="shrink-0 text-texte-3" />
         <span className="min-w-0 flex-1 truncate selectionnable" title={etat?.dossier}>{etat?.dossier}</span>

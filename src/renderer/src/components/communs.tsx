@@ -5,16 +5,20 @@ import { av } from '../lib/av'
 import { cx, teinteDe } from './ui'
 
 /** Pastille ronde aux initiales d'un membre, couleur stable par personne. */
-export function Avatar({ email, nom, taille = 22 }: { email: string | null | undefined; nom?: string; taille?: number }) {
+export function Avatar({ email, nom, taille = 22, enLigne }: { email: string | null | undefined; nom?: string; taille?: number; enLigne?: boolean }) {
   const n = nom || prenom(email)
   const initiales = n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase()
+  const pastille = Math.max(7, Math.round(taille * 0.36))
   return (
-    <span
-      title={n}
-      className="inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white"
-      style={{ width: taille, height: taille, fontSize: taille * 0.42, background: teinteDe(email || n) }}
-    >
-      {initiales || '?'}
+    <span className="relative inline-flex shrink-0">
+      <span
+        title={n}
+        className="inline-flex items-center justify-center rounded-full font-semibold text-white"
+        style={{ width: taille, height: taille, fontSize: taille * 0.42, background: teinteDe(email || n) }}
+      >
+        {initiales || '?'}
+      </span>
+      {enLigne && <span className="pastille-en-ligne absolute -right-px -bottom-px rounded-full bg-[#34c759] ring-2 ring-[var(--barre)]" style={{ width: pastille, height: pastille }} />}
     </span>
   )
 }

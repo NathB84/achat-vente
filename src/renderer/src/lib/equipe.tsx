@@ -5,7 +5,7 @@ import type { Hypotheses, Membre, Modele } from '@shared/types'
 import { HYPOTHESES_DEFAUT } from '@shared/types'
 import { prenom } from '@shared/format'
 import { av, type ConfigAv } from './av'
-import { ecouterChangements, initialiserBase, lireHypotheses, listerMembres, listerModeles, rejoindreEquipe, sb, semerModeles } from './base'
+import { ecouterChangements, initialiserBase, suivrePresence, lireHypotheses, listerMembres, listerModeles, rejoindreEquipe, sb, semerModeles } from './base'
 import { signalerChangement, useSurChangement } from './donnees'
 
 type Etat = 'demarrage' | 'configuration' | 'connexion' | 'invitation' | 'pret' | 'erreur'
@@ -17,6 +17,8 @@ interface ContexteEquipe {
   session: Session | null
   moi: Membre | null
   membres: Membre[]
+  /** E-mails (en minuscules) des membres qui ont l'application ouverte en ce moment. */
+  enLigne: string[]
   modeles: Modele[]
   hypotheses: Hypotheses
   nomDe: (email: string | null | undefined) => string
@@ -36,6 +38,7 @@ export function FournisseurEquipe({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<ConfigAv | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [membres, setMembres] = useState<Membre[]>([])
+  const [enLigne, setEnLigne] = useState<string[]>([])
   const [modeles, setModeles] = useState<Modele[]>([])
   const [hypotheses, setHypotheses] = useState<Hypotheses>(HYPOTHESES_DEFAUT)
   const [essai, setEssai] = useState(0)
@@ -91,6 +94,14 @@ export function FournisseurEquipe({ children }: { children: ReactNode }) {
     return ecouterChangements(signalerChangement)
   }, [etat])
 
+  // 4. Présence : qui est connecté en même temps
+  const monEmail = session?.user.email?.toLowerCase() ?? ''
+  const monNom = membres.find((m) => m.email.toLowerCase() === monEmail)?.nom ?? ''
+  useEffect(() => {
+    if (etat !== 'pret' || !monEmail) return
+    return suivrePresence({ email: monEmail, nom: monNom }, setEnLigne)
+  }, [etat, monEmail, monNom])
+
   const rechargerModeles = useCallback(async () => setModeles(await listerModeles()), [])
   useSurChangement(['modeles'], () => void rechargerModeles())
   useSurChangement(['membres'], () => void listerMembres().then(setMembres))
@@ -106,6 +117,7 @@ export function FournisseurEquipe({ children }: { children: ReactNode }) {
       session,
       moi,
       membres,
+      enLigne,
       modeles,
       hypotheses,
       nomDe: (e) => (e ? (membres.find((m) => m.email.toLowerCase() === e.toLowerCase())?.nom ?? prenom(e)) : '—'),
@@ -121,7 +133,7 @@ export function FournisseurEquipe({ children }: { children: ReactNode }) {
       rechargerModeles,
       setHypotheses
     }
-  }, [etat, erreur, config, session, membres, modeles, hypotheses, rechargerModeles])
+  }, [etat, erreur, config, session, membres, enLigne, modeles, hypotheses, rechargerModeles])
 
   return <Ctx.Provider value={valeur}>{children}</Ctx.Provider>
 }

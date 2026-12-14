@@ -32,8 +32,9 @@ Offre gratuite : 500 Mo de données, projet mis en pause après 7 jours sans auc
   Ensuite l'application se met à jour toute seule : elle télécharge la nouvelle version et propose « Redémarrer ».
 
 ## Sauvegardes
-- Chaque ordinateur garde une copie complète de la base, une fois par jour à l'ouverture (60 copies), dans `Documents/Achat-Vente/Sauvegardes`
-  (modifiable dans Réglages). « Sauvegarder maintenant » et « Restaurer » dans **Réglages › Sauvegardes**.
+- Tout est enregistré dans la base commune au moment où on le modifie. En plus, chaque ordinateur fait seul une copie de secours
+  complète à l'ouverture puis 2 minutes après chaque changement, dans `Documents/Achat-Vente/Sauvegardes` (modifiable dans Réglages) :
+  30 plus récentes, puis une par jour pendant 90 jours. « Restaurer » dans **Réglages › Sauvegardes**.
 - Restaurer remet les éléments de la sauvegarde dans la base commune sans effacer ce qui a été créé depuis ; une copie de l'état actuel est faite avant.
 - Les données de la version 1 (fichier local `donnees.json`) se reprennent une fois dans **Réglages › Reprise de la version 1**.
 
@@ -52,6 +53,7 @@ npm run dmg          # Mac : fabriquer le .dmg
 Chaque version : numéro dans `package.json`, une ligne ci-dessous, un commit « vX.Y : … » et l'étiquette `vX.Y.Z` (qui déclenche l'installeur Windows).
 
 ## Versions
+- **2.1** (14/12/2026) : on voit quand l’associé est connecté (pastille verte « En ligne » et message à son arrivée) ; sauvegardes entièrement automatiques (copie de secours quelques minutes après chaque changement), plus de bouton « Sauvegarder maintenant ».
 - **2.0** (14/12/2026) : application refaite sur le modèle de NBS Gestion (barre latérale, recherche ⌘K, cartes) et partagée entre associés.
   Base commune Supabase en temps réel avec comptes et équipe, fil d'activité, base d'annonces avec historique des prix et des statuts,
   page Prix du marché (nuage de points, médianes, délai de vente, recalage des cotes), fenêtre Leboncoin avec « Enregistrer cette annonce »,

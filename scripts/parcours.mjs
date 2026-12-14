@@ -1,7 +1,7 @@
 // Test de parcours dans la vraie application, contre une base de test locale (voir scripts/base-de-test/).
 // Usage : AV_TEST=1 npx electron-vite build && node scripts/parcours.mjs <url> <cle-anon> <dossier-captures>
 import { _electron as electron } from 'playwright-core'
-import { mkdtempSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, readdirSync, readFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -33,6 +33,8 @@ const v1 = {
 }
 const nath = await lancer('nath', v1)
 let p = nath.page
+await p.evaluate(() => localStorage.setItem('av-delai-sauvegarde', '1500')) // copie de secours 1,5 s après un changement (2 min en vrai)
+await p.reload()
 await p.getByText('Créer un compte').click()
 await p.getByLabel('Prénom').fill('Nath')
 await p.getByLabel('E-mail').fill('nath@exemple.fr')
@@ -75,10 +77,13 @@ await equipe.getByLabel('E-mail').fill('karim@exemple.fr')
 await p.getByRole('button', { name: 'Ajouter à l’équipe' }).click()
 await p.getByText('karim@exemple.fr ·').waitFor()
 verifier(true, 'Karim ajouté à l’équipe')
-await p.getByRole('button', { name: 'Sauvegarder maintenant' }).click()
-await p.getByText('Sauvegarde créée').waitFor()
+verifier(await p.getByRole('button', { name: 'Sauvegarder maintenant' }).count() === 0, 'plus de bouton « Sauvegarder maintenant »')
+await attendre(3000)
 const fichiers = readdirSync(join(nath.dossier, 'Sauvegardes'))
-verifier(fichiers.some((f) => f.endsWith('-manuelle.json')) && fichiers.some((f) => f.endsWith('-auto.json')), `sauvegardes auto et manuelle écrites (${fichiers.length})`)
+verifier(fichiers.filter((f) => f.endsWith('-auto.json')).length >= 1, `copies de secours automatiques écrites (${fichiers.join(', ')})`)
+const derniere = JSON.parse(readFileSync(join(nath.dossier, 'Sauvegardes', fichiers.sort().at(-1)), 'utf8'))
+verifier(derniere.tables.membres.length === 2 && derniere.tables.motos.length >= 2, 'la dernière copie contient Karim et les motos (faite après les changements)')
+await p.getByText(/Dernière copie/).waitFor()
 await capture(p, 'reglages')
 
 // ---------------------------------------------------------------- Karim, sur un autre ordinateur
@@ -90,7 +95,14 @@ await k.getByLabel('E-mail').fill('karim@exemple.fr')
 await k.getByLabel('Mot de passe').fill('motdepasse2')
 await k.getByRole('button', { name: 'Créer mon compte' }).click()
 await k.getByText('Activité de l’équipe').waitFor({ timeout: 15000 })
-verifier(await k.getByText('a enregistré l’annonce').first().isVisible(), 'Karim voit l’activité de Nath')
+await capture(k, 'karim-arrive')
+verifier(await k.getByText(/a ajouté .* à nos motos|a enregistré l’annonce/).first().waitFor({ timeout: 8000 }).then(() => true, () => false), 'Karim voit l’activité de Nath')
+await p.getByText('Karim vient de se connecter').waitFor({ timeout: 10000 })
+verifier(true, 'Nath est prévenu que Karim vient de se connecter')
+await p.locator('aside').getByText('En ligne').waitFor()
+verifier(await k.locator('aside').getByText('En ligne').isVisible(), 'chacun voit l’autre « En ligne » dans la barre latérale')
+await capture(p, 'nath-voit-karim-en-ligne')
+await capture(k, 'karim-voit-nath-en-ligne')
 await aller(k, 'Base d’annonces')
 await k.getByRole('button', { name: 'Saisir une annonce' }).click()
 const d = k.getByRole('dialog')
@@ -104,5 +116,8 @@ await d.getByRole('button', { name: 'Enregistrer' }).click()
 await k.getByText('Annonce enregistrée').waitFor()
 verifier(true, 'Karim saisit une annonce')
 await karim.app.close()
+await p.locator('aside').getByText('Hors ligne').waitFor({ timeout: 10000 })
+verifier(true, 'Karim passe « Hors ligne » chez Nath quand il ferme l’appli')
+await capture(p, 'karim-hors-ligne')
 await nath.app.close()
 console.log('PARCOURS OK')

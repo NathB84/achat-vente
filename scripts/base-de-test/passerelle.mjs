@@ -1,6 +1,7 @@
 // Passerelle de test imitant Supabase : /rest/v1 -> PostgREST, /auth/v1 -> comptes en mémoire.
 import http from 'node:http'
 import { createHmac, randomUUID } from 'node:crypto'
+import { WebSocketServer } from 'ws'
 const SECRET = 'un-secret-de-test-tres-long-pour-hs256-0123456789'
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url')
 export const jwt = (claims) => { const h = b64({ alg: 'HS256', typ: 'JWT' }), p = b64(claims); return `${h}.${p}.${createHmac('sha256', SECRET).update(`${h}.${p}`).digest('base64url')}` }
@@ -16,7 +17,7 @@ const session = (email) => {
 const utilisateur = (email) => { const u = comptes.get(email); return { id: u.id, aud: 'authenticated', role: 'authenticated', email, user_metadata: u.data, app_metadata: {}, created_at: new Date().toISOString() } }
 const corps = (req) => new Promise((r) => { let d = ''; req.on('data', (c) => (d += c)); req.on('end', () => r(d)) })
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' }
-http.createServer(async (req, res) => {
+const serveur = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end() }
   const u = new URL(req.url, 'http://x')
   if (u.pathname.startsWith('/rest/v1')) {
@@ -48,4 +49,42 @@ http.createServer(async (req, res) => {
     return envoyer(404, { msg: 'inconnu ' + p })
   }
   res.writeHead(404, cors); res.end()
-}).listen(54321, '127.0.0.1', () => console.log('passerelle prête'))
+})
+// Temps réel minimal (protocole Phoenix vsn 2.0.0) : présence + accusés de réception, pas de postgres_changes.
+const wss = new WebSocketServer({ server: serveur, path: '/realtime/v1/websocket' })
+const sujets = new Map() // topic -> Map(ws -> {joinRef, cle, metas})
+let nref = 0
+const env = (ws, joinRef, ref, topic, event, payload) => ws.readyState === 1 && ws.send(JSON.stringify([joinRef, ref, topic, event, payload]))
+const diffusion = (topic, payload) => { for (const [ws, m] of sujets.get(topic) ?? []) env(ws, m.joinRef, null, topic, 'presence_diff', payload) }
+const etat = (topic) => { const o = {}; for (const m of (sujets.get(topic) ?? new Map()).values()) if (m.metas) (o[m.cle] ??= { metas: [] }).metas.push(m.metas); return o }
+const quitter = (ws, topic) => { const m = sujets.get(topic)?.get(ws); if (!m) return; sujets.get(topic).delete(ws); if (m.metas) diffusion(topic, { joins: {}, leaves: { [m.cle]: { metas: [m.metas] } } }) }
+wss.on('connection', (ws) => {
+  ws.on('message', (data) => {
+    let msg; try { msg = JSON.parse(String(data)) } catch { return }
+    const [joinRef, ref, topic, event, payload] = msg
+    if (event === 'heartbeat' || event === 'access_token') return env(ws, null, ref, topic, 'phx_reply', { status: 'ok', response: {} })
+    if (event === 'phx_join') {
+      const pg = (payload?.config?.postgres_changes ?? []).map((b, i) => ({ ...b, id: 1000 + i }))
+      if (!sujets.has(topic)) sujets.set(topic, new Map())
+      sujets.get(topic).set(ws, { joinRef, cle: payload?.config?.presence?.key || randomUUID(), metas: null })
+      env(ws, joinRef, ref, topic, 'phx_reply', { status: 'ok', response: { postgres_changes: pg } })
+      if (payload?.config?.presence?.enabled !== false) env(ws, joinRef, null, topic, 'presence_state', etat(topic))
+      return
+    }
+    if (event === 'phx_leave') { quitter(ws, topic); return env(ws, joinRef, ref, topic, 'phx_reply', { status: 'ok', response: {} }) }
+    if (event === 'presence') {
+      const m = sujets.get(topic)?.get(ws)
+      env(ws, joinRef, ref, topic, 'phx_reply', { status: 'ok', response: {} })
+      if (!m) return
+      if (payload.event === 'track') {
+        const ancien = m.metas
+        m.metas = { ...payload.payload, phx_ref: String(++nref) }
+        diffusion(topic, { joins: { [m.cle]: { metas: [m.metas] } }, leaves: ancien ? { [m.cle]: { metas: [ancien] } } : {} })
+      } else if (payload.event === 'untrack' && m.metas) { const a = m.metas; m.metas = null; diffusion(topic, { joins: {}, leaves: { [m.cle]: { metas: [a] } } }) }
+      return
+    }
+    if (ref) env(ws, joinRef, ref, topic, 'phx_reply', { status: 'ok', response: {} })
+  })
+  ws.on('close', () => { for (const t of sujets.keys()) quitter(ws, t) })
+})
+serveur.listen(54321, '127.0.0.1', () => console.log('passerelle prête'))

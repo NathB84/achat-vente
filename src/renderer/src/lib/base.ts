@@ -176,8 +176,19 @@ export function ecouterChangements(rappel: (table: string) => void) {
   return () => void canal?.unsubscribe()
 }
 
+/** Qui a l'application ouverte en ce moment (présence en temps réel, rien n'est écrit dans la base). */
+export function suivrePresence(moi: { email: string; nom: string }, rappel: (emails: string[]) => void) {
+  const presence = sb().channel('presence-equipe', { config: { presence: { key: moi.email.toLowerCase() } } })
+  presence
+    .on('presence', { event: 'sync' }, () => rappel(Object.keys(presence.presenceState()).map((e) => e.toLowerCase())))
+    .subscribe((statut) => {
+      if (statut === 'SUBSCRIBED') void presence.track({ nom: moi.nom, depuis: new Date().toISOString() })
+    })
+  return () => void presence.unsubscribe()
+}
+
 // ---------------------------------------------------------------- Sauvegarde complète
-const TABLES_SAUVEGARDE = ['membres', 'reglages', 'modeles', 'annonces', 'annonces_prix', 'motos', 'recherches', 'activite'] as const
+export const TABLES_SAUVEGARDE = ['membres', 'reglages', 'modeles', 'annonces', 'annonces_prix', 'motos', 'recherches', 'activite'] as const
 export interface FichierSauvegarde { format: 'achat-vente'; version: 2; date: string; par: string | null; tables: Record<string, unknown[]> }
 
 export async function exporterTout(): Promise<FichierSauvegarde> {
