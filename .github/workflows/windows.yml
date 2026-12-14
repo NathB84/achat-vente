@@ -1,4 +1,4 @@
-# Fabrique l'installeur Windows à chaque version (étiquette vX.Y.Z), le joint à la « release » GitHub
+# Fabrique l'installeur Windows à chaque version (étiquette vX.Y.Z, ou lancement manuel), le joint à la « release » GitHub
 # et le dépose dans la base Supabase pour les mises à jour automatiques.
 name: Installeur Windows
 on:
@@ -28,9 +28,10 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
       - name: Joindre l'installeur à la version GitHub
-        if: startsWith(github.ref, 'refs/tags/')
         shell: bash
-        run: gh release create "$GITHUB_REF_NAME" dist/Achat-Vente-Setup-*.exe --title "Achat-Vente $GITHUB_REF_NAME" --notes "Installeur Windows" || gh release upload "$GITHUB_REF_NAME" dist/Achat-Vente-Setup-*.exe --clobber
+        run: |
+          V="v$(node -p "require('./package.json').version")"
+          gh release create "$V" dist/Achat-Vente-Setup-*.exe --target "$GITHUB_SHA" --title "Achat-Vente $V" --notes "Installeur Windows" || gh release upload "$V" dist/Achat-Vente-Setup-*.exe --clobber
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v4
