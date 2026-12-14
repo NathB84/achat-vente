@@ -1,19 +1,41 @@
 {
   "name": "achat-vente",
   "productName": "Achat-Vente",
-  "version": "1.1.0",
-  "description": "Achat-revente de motos d'occasion : recherche Leboncoin préfiltrée, fiches modèles, calcul de marge et suivi",
+  "version": "2.0.0",
+  "description": "Achat-revente de motos d'occasion : recherche préfiltrée, fiches modèles, base d'annonces partagée, suivi des motos",
   "private": true,
-  "main": "main.js",
+  "main": "./out/main/index.js",
   "author": "Nath",
   "scripts": {
-    "start": "electron .",
-    "app": "electron-builder --mac --dir",
-    "dmg": "electron-builder --mac dmg",
-    "installer": "electron-builder --mac --dir && node scripts/installer.mjs"
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "app": "electron-vite build && electron-builder --mac --dir",
+    "installer": "electron-vite build && electron-builder --mac --dir && node scripts/installer.mjs",
+    "dmg": "electron-vite build && electron-builder --mac dmg",
+    "windows": "electron-vite build && electron-builder --win nsis --x64"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.0.0"
   },
   "devDependencies": {
-    "electron": "^45.5.0",
-    "electron-builder": "^26.18.0"
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "lucide-react": "1.84.0",
+    "playwright-core": "^1.65.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.7",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
   }
 }

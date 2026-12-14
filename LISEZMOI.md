@@ -1,45 +1,61 @@
 # Achat-Vente
 
-Application macOS locale pour l'achat-revente de motos d'occasion en France.
+Application d'achat-revente de motos d'occasion, pour Mac et Windows, partagée entre associés :
+recherche Leboncoin et AutoScout24 préfiltrée, fiches modèles, analyse d'annonce et calcul de marge, base d'annonces
+(historique réel du marché), suivi des motos de l'achat à la revente, carte grise, méthode.
 
-## Installer et lancer
-- L'application est installée dans **Applications** sous le nom **Achat-Vente** (Launchpad ou Spotlight).
-- Elle peut aussi s'installer à la main : ouvrir `dist/Achat-Vente-x.y.z.dmg` et glisser **Achat-Vente** dans **Applications**.
-- Au premier lancement, macOS peut signaler une application d'un développeur non identifié : clic droit sur l'icône, **Ouvrir**, puis **Ouvrir**.
+## Comment ça marche
+- Les données sont dans une base **Supabase** commune (PostgreSQL hébergé, offre gratuite). Tout ce qu'un associé enregistre
+  apparaît en direct chez l'autre (annonces, motos, modèles, recherches lancées, hypothèses de calcul). Le tableau de bord affiche le fil d'activité.
+- Seuls les membres de l'équipe voient les données (règles d'accès dans `supabase/schema.sql`). Le premier compte créé devient membre ;
+  il ajoute ses associés dans **Réglages › Équipe**. Un associé ne peut pas modifier l'application elle-même.
+- La base d'annonces ne s'efface jamais toute seule : une annonce disparue passe « vendue » ou « retirée » avec la date, et chaque
+  changement de prix est conservé. **Prix du marché** en tire les médianes, le délai de vente et le recalage des cotes.
+- Pas de collecte automatique sur Leboncoin (interdite et bloquée) : la fenêtre Leboncoin de l'application lit seulement l'annonce affichée,
+  quand on clique sur « Enregistrer cette annonce ».
 
-## Ce qu'elle fait
-- **Rechercher** : taper un modèle affiche sa fiche (risques connus, contrôles sur place, fourchette de prix, carte grise, accessoires qui valorisent) et ouvre Leboncoin ou AutoScout24 avec les filtres prix, km, années et tri déjà réglés, tous modifiables. Le prix max proposé tient compte de la marge visée.
-- Dans chaque fiche, « Vous avez trouvé une annonce ? » : prix, année et km suffisent pour obtenir la marge nette, le verdict et le prix d'achat maximum, puis l'ajouter au suivi.
-- **Mes modèles** : la base des modèles chassés, avec cote, achat visé, marge potentielle, rentabilité et liquidité. Tri par colonne, filtre par marque et par budget, ajout d'un modèle (fiche existante ou nouveau modèle) et retrait. Les hypothèses de calcul (marge visée, trésorerie, décote d'achat, remise en état, région, statut) se règlent ici et servent partout.
-- **Suivi** : les véhicules de « repérée » à « vendue », statut modifiable dans la liste, tri par colonne, filtre par marque et par statut, ajout, modification et suppression. Marge réalisée, capital immobilisé, trésorerie libre.
-- **Carte grise** : calcul détaillé (Y.1, Y.4, arrondi, Y.5) par cylindrée ou CV fiscaux, dans chaque région, avec les cas cyclomoteur, électrique et professionnel W garage.
-- **Méthode** : papiers, arnaques, statut, calendrier d'achat et de revente.
+## Mise en place de la base (une seule fois)
+1. Créer un compte sur https://supabase.com puis **New project** : nom `achat-vente`, région **West EU (Paris)**, mot de passe généré (à garder).
+2. **SQL Editor › New query** : coller tout `supabase/schema.sql`, puis **Run**. (Relançable sans risque.)
+3. **Authentication › Sign In / Providers › Email** : désactiver **Confirm email**.
+4. **Project Settings › API Keys** : l'adresse du projet et la clé publique (*publishable* ou *anon*) vont dans `src/shared/connexion.ts`
+   (elles ne donnent accès à rien sans compte membre).
+5. Pour les mises à jour Windows : dans le dépôt GitHub, **Settings › Secrets and variables › Actions**, créer `SUPABASE_URL` (adresse du projet)
+   et `SUPABASE_SERVICE_KEY` (clé **secret** / *service_role* de Supabase, à ne jamais mettre ailleurs).
 
-## Où sont les données
-- `~/Library/Application Support/Achat-Vente/donnees.json`
-- Sauvegardes automatiques, une par jour, 30 jours gardés : `~/Library/Application Support/Achat-Vente/Sauvegardes/`
-- Menu **Fichier** de l'application : ouvrir le dossier des données ou des sauvegardes.
+Offre gratuite : 500 Mo de données, projet mis en pause après 7 jours sans aucune utilisation (on le relance d'un clic dans Supabase).
 
-## Leboncoin et les autres sites
-L'application n'aspire aucune annonce : Leboncoin l'interdit dans ses conditions d'utilisation et bloque les robots.
-Elle ouvre vos recherches préfiltrées dans le navigateur. Pour être alerté, cliquez « Sauvegarder la recherche » sur Leboncoin
-et activez les notifications dans l'application mobile.
+## Installer
+- **Mac** : `npm run installer` (construit et copie dans /Applications) ; `npm run dmg` fabrique `dist/Achat-Vente-x.y.z.dmg`.
+- **Windows** : l'installeur `Achat-Vente-Setup-x.y.z.exe` est fabriqué par GitHub (onglet **Actions**, ou la page **Releases** du dépôt)
+  à chaque étiquette `vX.Y.Z`. Windows peut afficher « Windows a protégé votre ordinateur » (application non signée) : **Informations complémentaires › Exécuter quand même**.
+  Ensuite l'application se met à jour toute seule : elle télécharge la nouvelle version et propose « Redémarrer ».
 
-## Limites connues
-- Fourchettes de prix des modèles : ordres de grandeur fin 2026, à recaler avec « Ma cote relevée » dans chaque fiche.
-- Chevaux fiscaux estimés d'après la cylindrée ; la valeur exacte est au champ P.6 de la carte grise.
-- Carte grise : taxe régionale à demi-tarif pour les deux-roues (CIBS art. L421-30 et suivants), + 11 €, arrondi à l'euro, + 2,76 €. Vérifié sur les exemples publiés (125 cm³ : 35,76 € en Hauts-de-France, 47,76 € en Île-de-France). Tarifs régionaux 2026 à mettre à jour chaque 1er janvier.
+## Sauvegardes
+- Chaque ordinateur garde une copie complète de la base, une fois par jour à l'ouverture (60 copies), dans `Documents/Achat-Vente/Sauvegardes`
+  (modifiable dans Réglages). « Sauvegarder maintenant » et « Restaurer » dans **Réglages › Sauvegardes**.
+- Restaurer remet les éléments de la sauvegarde dans la base commune sans effacer ce qui a été créé depuis ; une copie de l'état actuel est faite avant.
+- Les données de la version 1 (fichier local `donnees.json`) se reprennent une fois dans **Réglages › Reprise de la version 1**.
 
 ## Pour le développeur
 ```bash
 npm install          # dépendances
-npm start            # lancer en mode développement
-npm run installer    # construire et installer dans /Applications
-npm run dmg          # fabriquer dist/Achat-Vente-x.y.z.dmg
+npm test             # tests des calculs
+npm run dev          # lancer en mode développement
+npm run installer    # Mac : construire et installer dans /Applications
+npm run dmg          # Mac : fabriquer le .dmg
 ```
-Chaque version : numéro dans `package.json`, une ligne ci-dessous, un commit « vX.Y : … ».
+- `src/shared/calculs.ts` : carte grise, cote, marge, analyse ; `src/shared/donnees-initiales.ts` : 20 fiches de départ, tarifs régionaux 2026 (à revoir chaque 1er janvier).
+- `src/renderer/src/lib/base.ts` : toutes les lectures et écritures dans Supabase.
+- `scripts/parcours.mjs` : test de parcours à deux comptes dans la vraie application, contre une base de test locale (PostgreSQL + PostgREST).
+
+Chaque version : numéro dans `package.json`, une ligne ci-dessous, un commit « vX.Y : … » et l'étiquette `vX.Y.Z` (qui déclenche l'installeur Windows).
 
 ## Versions
+- **2.0** (14/12/2026) : application refaite sur le modèle de NBS Gestion (barre latérale, recherche ⌘K, cartes) et partagée entre associés.
+  Base commune Supabase en temps réel avec comptes et équipe, fil d'activité, base d'annonces avec historique des prix et des statuts,
+  page Prix du marché (nuage de points, médianes, délai de vente, recalage des cotes), fenêtre Leboncoin avec « Enregistrer cette annonce »,
+  suivi des motos en colonnes, sauvegardes locales et restauration, reprise des données de la 1.1. Version Windows avec mises à jour automatiques.
 - **1.1** (13/12/2026) : l'analyse se fait depuis la fiche du modèle (prix, année, km), plus de copier-coller d'annonce. Nouvel onglet Mes modèles
   (rentabilité potentielle, tri, filtre par marque, ajout et retrait de modèles), suivi simplifié (tri, filtres marque et statut, ajout,
   suppression), calculateur de carte grise détaillé et barème des CV par cylindrée corrigé. Cote moins sensible au kilométrage.

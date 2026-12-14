@@ -1,0 +1,39 @@
+# Fabrique l'installeur Windows à chaque version (étiquette vX.Y.Z), le joint à la « release » GitHub
+# et le dépose dans la base Supabase pour les mises à jour automatiques.
+name: Installeur Windows
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx electron-vite build
+      - run: npx electron-builder --win nsis --x64 --publish never
+      - name: Publier pour les mises à jour
+        run: node scripts/publier-windows.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      - name: Joindre l'installeur à la version GitHub
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: gh release create "$GITHUB_REF_NAME" dist/Achat-Vente-Setup-*.exe --title "Achat-Vente $GITHUB_REF_NAME" --notes "Installeur Windows" || gh release upload "$GITHUB_REF_NAME" dist/Achat-Vente-Setup-*.exe --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installeur-windows
+          path: dist/Achat-Vente-Setup-*.exe

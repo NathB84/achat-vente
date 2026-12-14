@@ -4,9 +4,7 @@ directories:
   output: dist
   buildResources: resources
 files:
-  - main.js
-  - preload.js
-  - renderer/**/*
+  - out/**/*
   - package.json
 mac:
   category: public.app-category.business
@@ -15,3 +13,11 @@ mac:
   identity: null
 dmg:
   title: Achat-Vente
+win:
+  icon: resources/icon.png
+  target: [nsis]
+  artifactName: Achat-Vente-Setup-${version}.${ext}
+nsis:
+  oneClick: true
+  perMachine: false
+  shortcutName: Achat-Vente

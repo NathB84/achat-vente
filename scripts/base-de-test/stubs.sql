@@ -1,0 +1,11 @@
+create role anon nologin; create role authenticated nologin; create role authenticator login noinherit password 'secret';
+grant anon, authenticated to authenticator;
+create schema auth;
+create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+grant usage on schema auth to anon, authenticated;
+create schema storage; create table storage.buckets (id text primary key, name text, public boolean);
+create publication supabase_realtime;
+grant usage on schema public to anon, authenticated;
+alter default privileges in schema public grant all on tables to anon, authenticated;
+alter default privileges in schema public grant all on sequences to anon, authenticated;
+alter default privileges in schema public grant execute on functions to anon, authenticated;

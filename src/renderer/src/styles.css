@@ -1,0 +1,229 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter', 'Segoe UI Variable', 'Segoe UI', 'Helvetica Neue', sans-serif;
+  --color-fond: var(--fond);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ligne: var(--ligne);
+  --color-texte: var(--texte);
+  --color-texte-2: var(--texte-2);
+  --color-texte-3: var(--texte-3);
+  --color-accent: var(--accent);
+  --color-accent-doux: var(--accent-doux);
+  --color-danger: var(--danger);
+  --color-succes: var(--succes);
+  --color-alerte: var(--alerte);
+  --radius-carte: 18px;
+  --shadow-carte: 0 0.5px 1px rgb(0 0 0 / 0.04), 0 6px 24px rgb(0 0 0 / 0.045);
+  --shadow-flottant: 0 12px 48px rgb(0 0 0 / 0.18), 0 2px 8px rgb(0 0 0 / 0.08);
+}
+
+:root {
+  color-scheme: light dark;
+  --fond: #f5f5f7;
+  --surface: #ffffff;
+  --surface-2: #f2f2f5;
+  --ligne: rgb(0 0 0 / 0.08);
+  --texte: #1d1d1f;
+  --texte-2: #515154;
+  --texte-3: #86868b;
+  --accent: #0071e3;
+  --accent-doux: rgb(0 113 227 / 0.1);
+  --danger: #e5342b;
+  --succes: #1f9d4f;
+  --alerte: #d97706;
+  --verre: rgb(255 255 255 / 0.94);
+  --barre: rgb(240 240 243 / 0.78);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #161618;
+    --surface: #1f1f22;
+    --surface-2: #2a2a2e;
+    --ligne: rgb(255 255 255 / 0.09);
+    --texte: #f5f5f7;
+    --texte-2: #c7c7cc;
+    --texte-3: #8e8e93;
+    --accent: #0a84ff;
+    --accent-doux: rgb(10 132 255 / 0.16);
+    --danger: #ff453a;
+    --succes: #30d158;
+    --alerte: #ff9f0a;
+    --verre: rgb(36 36 40 / 0.94);
+    --barre: rgb(28 28 30 / 0.78);
+  }
+}
+
+html,
+body,
+#racine {
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  color: var(--texte);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+
+input,
+textarea,
+select,
+[contenteditable],
+.selectionnable {
+  user-select: text;
+}
+
+.zone-glisser {
+  -webkit-app-region: drag;
+}
+.zone-glisser button,
+.zone-glisser input,
+.zone-glisser a {
+  -webkit-app-region: no-drag;
+}
+
+.verre {
+  background: var(--verre);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+@layer components {
+.champ {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--ligne);
+  background: var(--surface);
+  padding: 7px 11px;
+  color: var(--texte);
+  outline: none;
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+.champ:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-doux);
+}
+.champ[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(128 128 128 / 0.3);
+  border-radius: 10px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+@keyframes apparition {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.anim-apparition {
+  animation: apparition 0.18s ease-out;
+}
+
+@keyframes fondu {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.anim-fondu {
+  animation: fondu 0.15s ease-out;
+}
+
+
+/* ---------- Touches de couleur et animations légères (v1.18) ---------- */
+:root {
+  --halo-1: rgb(0 113 227 / 0.07);
+  --halo-2: rgb(175 82 222 / 0.05);
+  --halo-3: rgb(52 199 89 / 0.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --halo-1: rgb(10 132 255 / 0.1);
+    --halo-2: rgb(191 90 242 / 0.07);
+    --halo-3: rgb(48 209 88 / 0.05);
+  }
+}
+/* Fond de la zone principale : trois halos très doux */
+.fond-halo {
+  background-image:
+    radial-gradient(900px 420px at 92% -8%, var(--halo-1), transparent 70%),
+    radial-gradient(700px 380px at 8% 108%, var(--halo-2), transparent 70%),
+    radial-gradient(600px 300px at 55% 45%, var(--halo-3), transparent 75%);
+  background-attachment: fixed;
+}
+
+/* Changement de page : fondu et légère montée ; les cartes arrivent l'une après l'autre */
+@keyframes arrivee-page {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.anim-page { animation: arrivee-page 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.anim-page section.rounded-carte { animation: arrivee-page 0.34s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.anim-page :is(.grid, .space-y-5, .space-y-4) > section.rounded-carte:nth-child(2) { animation-delay: 40ms; }
+.anim-page :is(.grid, .space-y-5, .space-y-4) > section.rounded-carte:nth-child(3) { animation-delay: 80ms; }
+.anim-page :is(.grid, .space-y-5, .space-y-4) > section.rounded-carte:nth-child(4) { animation-delay: 120ms; }
+.anim-page :is(.grid, .space-y-5, .space-y-4) > section.rounded-carte:nth-child(5) { animation-delay: 160ms; }
+.anim-page :is(.grid, .space-y-5, .space-y-4) > section.rounded-carte:nth-child(n + 6) { animation-delay: 200ms; }
+
+/* Cartes : ombre qui s'approfondit légèrement au survol */
+section.rounded-carte { transition: box-shadow 0.25s ease, transform 0.25s ease; }
+section.rounded-carte:hover { box-shadow: 0 0.5px 1px rgb(0 0 0 / 0.05), 0 10px 32px rgb(0 0 0 / 0.07); }
+
+/* Bouton principal : léger dégradé et relief */
+.bouton-principal {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 60%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 4px 12px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.bouton-principal:hover { transform: translateY(-1px); }
+
+/* Icône d'état vide qui flotte doucement */
+@keyframes flotte {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.anim-flotte { animation: flotte 3.4s ease-in-out infinite; }
+
+/* Pastille de couleur pour les icônes de titre */
+.pastille-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: var(--teinte);
+  background: color-mix(in srgb, var(--teinte) 14%, transparent);
+}
+
+/* Barre latérale : icônes colorées, élément actif teinté */
+.lien-nav { transition: background-color 0.15s ease, color 0.15s ease; }
+.lien-nav .icone-nav { color: var(--teinte); opacity: 0.78; transition: opacity 0.15s, transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.lien-nav:hover .icone-nav { opacity: 1; transform: scale(1.08); }
+.lien-nav.actif { background: color-mix(in srgb, var(--teinte) 14%, transparent); }
+.lien-nav.actif .icone-nav { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
