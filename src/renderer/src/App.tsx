@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Bell, BookOpen, Bike, Check, Database, LayoutDashboard, LineChart, ReceiptEuro, Search, Settings, Layers } from 'lucide-react'
 import { modeleDepuisTitre, validerAnnonceLue } from '@shared/calculs'
+import { avecCatalogue } from '@shared/catalogue'
 import { euros, km } from '@shared/format'
 import { cx } from './components/ui'
 import { Avatar } from './components/communs'
@@ -80,7 +81,7 @@ export function App() {
         const v = validerAnnonceLue(a)
         if (v.prix === null) return void av().marcheStatut(id, 'Prix illisible : ouvrez l’annonce elle-même (pas la liste des résultats).', false)
         try {
-          const m = modeleDepuisTitre(modeles, a.titre)
+          const m = modeleDepuisTitre(avecCatalogue(modeles), a.titre)
           const r = await enregistrerAnnonce({ titre: (a.titre || 'Annonce sans titre').slice(0, 140), site: a.site, url: a.url, prix: v.prix, annee: v.annee, km: v.km, ville: a.ville, modele_id: m?.id ?? null })
           const resume = [r.annonce.annee, r.annonce.km !== null ? km(r.annonce.km) : null, euros(r.annonce.prix)].filter(Boolean).join(' · ')
           const texte = r.deja

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bike, Gauge, Trash2 } from 'lucide-react'
 import { analyserAnnonce, LIBELLES_VERDICT } from '@shared/calculs'
@@ -10,11 +10,15 @@ import { useToast } from '../lib/toast'
 import { Bouton, Champ, Modale, Segments, Selection, ZoneTexte, useConfirmation } from './ui'
 import { ChampNombre, LienExterne } from './communs'
 import type { BrouillonMoto } from './FormulaireMoto'
+import { FicheVehicule, OptionsModeles } from './FicheVehicule'
+import { avecCatalogue } from '@shared/catalogue'
+import { modeleDepuisTitre } from '@shared/calculs'
 
 /** Fiche d'une annonce de la base : statut, prix successifs, rattachement au modèle, analyse. */
 export function DetailAnnonce({ annonce, onFermer, onNouvelleMoto }: { annonce: Annonce | null; onFermer: () => void; onNouvelleMoto: (m: BrouillonMoto) => void }) {
   const naviguer = useNavigate()
-  const { modeles, modele, hypotheses, nomDe } = useEquipe()
+  const { modeles, hypotheses, nomDe } = useEquipe()
+  const tous = useMemo(() => avecCatalogue(modeles), [modeles])
   const { afficher } = useToast()
   const { confirmer, element } = useConfirmation()
   const [a, setA] = useState<Annonce | null>(null)
@@ -25,7 +29,7 @@ export function DetailAnnonce({ annonce, onFermer, onNouvelleMoto }: { annonce: 
     if (annonce) void historiquePrix(annonce.id).then(setPrix).catch(() => {})
   }, [annonce])
   if (!a) return <Modale ouverte={false} titre="" onFermer={onFermer}>{null}</Modale>
-  const m = modele(a.modele_id)
+  const m = a.modele_id ? tous.find((x) => x.id === a.modele_id) : undefined
   const analyse = m && a.prix ? analyserAnnonce(m, hypotheses, { prix: a.prix, annee: a.annee, km: a.km }) : null
   const maj = (p: Partial<Annonce>) => setA((x) => (x ? { ...x, ...p } : x))
   const enregistrer = async () => {
@@ -74,7 +78,7 @@ export function DetailAnnonce({ annonce, onFermer, onNouvelleMoto }: { annonce: 
         <Champ libelle="Titre" value={a.titre} onChange={(e) => maj({ titre: e.target.value })} className="col-span-2" />
         <Selection libelle="Modèle" value={a.modele_id ?? ''} onChange={(e) => maj({ modele_id: e.target.value || null })} className="col-span-2">
           <option value="">Non rattachée</option>
-          {[...modeles].sort((x, y) => x.nom.localeCompare(y.nom, 'fr')).map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}
+          <OptionsModeles modeles={tous} />
         </Selection>
         <ChampNombre libelle="Prix affiché" unite="€" valeur={a.prix} onChange={(v) => maj({ prix: v })} />
         <ChampNombre libelle="Année" valeur={a.annee} onChange={(v) => maj({ annee: v })} />
@@ -107,6 +111,7 @@ export function DetailAnnonce({ annonce, onFermer, onNouvelleMoto }: { annonce: 
           )}
         </div>
       </div>
+      {m && <div className="mt-4"><FicheVehicule modele={m} hypotheses={hypotheses} /></div>}
       {element}
     </Modale>
   )
@@ -114,11 +119,17 @@ export function DetailAnnonce({ annonce, onFermer, onNouvelleMoto }: { annonce: 
 
 /** Saisie manuelle d'une annonce (vue ailleurs, au téléphone…). */
 export function NouvelleAnnonce({ ouverte, onFermer, onEnregistrer }: { ouverte: boolean; onFermer: () => void; onEnregistrer: (a: Pick<Annonce, 'titre' | 'url' | 'prix' | 'annee' | 'km' | 'ville' | 'modele_id' | 'notes'>) => Promise<void> }) {
-  const { modeles } = useEquipe()
+  const { modeles, hypotheses } = useEquipe()
+  const tous = useMemo(() => avecCatalogue(modeles), [modeles])
   const vide = { titre: '', url: null, prix: null, annee: null, km: null, ville: null, modele_id: null, notes: null }
   const [a, setA] = useState<Pick<Annonce, 'titre' | 'url' | 'prix' | 'annee' | 'km' | 'ville' | 'modele_id' | 'notes'>>(vide)
   useEffect(() => { if (ouverte) setA(vide) }, [ouverte]) // eslint-disable-line react-hooks/exhaustive-deps
   const maj = (p: Partial<typeof a>) => setA((x) => ({ ...x, ...p }))
+  // Le modèle se déduit du titre tant qu'on ne l'a pas choisi soi-même
+  const [modeleChoisi, setModeleChoisi] = useState(false)
+  useEffect(() => { if (ouverte) setModeleChoisi(false) }, [ouverte])
+  const changerTitre = (titre: string) => maj(modeleChoisi ? { titre } : { titre, modele_id: modeleDepuisTitre(tous, titre)?.id ?? null })
+  const m = a.modele_id ? tous.find((x) => x.id === a.modele_id) : undefined
   return (
     <Modale
       ouverte={ouverte}
@@ -128,10 +139,10 @@ export function NouvelleAnnonce({ ouverte, onFermer, onEnregistrer }: { ouverte:
       pied={<><Bouton onClick={onFermer}>Annuler</Bouton><Bouton variante="principal" disabled={!a.titre.trim() || !a.prix} onClick={() => void onEnregistrer(a)}>Enregistrer</Bouton></>}
     >
       <div className="grid grid-cols-4 gap-3">
-        <Champ libelle="Titre" placeholder="Yamaha MT-07 ABS 2019" value={a.titre} onChange={(e) => maj({ titre: e.target.value })} className="col-span-2" />
-        <Selection libelle="Modèle" value={a.modele_id ?? ''} onChange={(e) => maj({ modele_id: e.target.value || null })} className="col-span-2">
+        <Champ libelle="Titre" placeholder="Yamaha MT-07 ABS 2019" value={a.titre} onChange={(e) => changerTitre(e.target.value)} className="col-span-2" />
+        <Selection libelle="Modèle" value={a.modele_id ?? ''} onChange={(e) => { setModeleChoisi(true); maj({ modele_id: e.target.value || null }) }} className="col-span-2">
           <option value="">Non rattachée</option>
-          {[...modeles].sort((x, y) => x.nom.localeCompare(y.nom, 'fr')).map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}
+          <OptionsModeles modeles={tous} />
         </Selection>
         <ChampNombre libelle="Prix affiché" unite="€" valeur={a.prix} onChange={(v) => maj({ prix: v })} />
         <ChampNombre libelle="Année" valeur={a.annee} onChange={(v) => maj({ annee: v })} />
@@ -140,6 +151,7 @@ export function NouvelleAnnonce({ ouverte, onFermer, onEnregistrer }: { ouverte:
       </div>
       <Champ className="mt-3" libelle="Lien de l’annonce" type="url" value={a.url ?? ''} onChange={(e) => maj({ url: e.target.value || null })} />
       <ZoneTexte className="mt-3" libelle="Notes" value={a.notes ?? ''} onChange={(e) => maj({ notes: e.target.value || null })} />
+      {m && <div className="mt-4"><FicheVehicule modele={m} hypotheses={hypotheses} /></div>}
     </Modale>
   )
 }

@@ -1,5 +1,6 @@
 // Calculs de l'application : carte grise, cote, frais, marge. Aucun accès réseau ici.
 import { REGIONS } from './donnees-initiales'
+import { termesDe } from './catalogue'
 import type { Hypotheses, Modele } from './types'
 
 export const COTISATIONS_MICRO = 0.123
@@ -130,9 +131,15 @@ export function modeleDepuisTitre(modeles: Modele[], titre: string | null): Mode
   if (!titre) return null
   const n = normaliser(titre)
   let meilleur: Modele | null = null
+  let longueur = 0
   for (const m of modeles) {
-    const q = normaliser(m.recherche)
-    if (q && n.includes(q) && (!meilleur || q.length > normaliser(meilleur.recherche).length)) meilleur = m
+    for (const t of termesDe(m)) {
+      const q = normaliser(t)
+      if (q && n.includes(q) && q.length > longueur) {
+        meilleur = m
+        longueur = q.length
+      }
+    }
   }
   return meilleur
 }

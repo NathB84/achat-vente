@@ -1,6 +1,7 @@
 // Accès à la base partagée Supabase. Toutes les lectures et écritures de données passent par ici.
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js'
 import { MODELES_INITIAUX } from '@shared/donnees-initiales'
+import { ficheCatalogue } from '@shared/catalogue'
 import { aujourdhui } from '@shared/format'
 import { signalerChangement } from './donnees'
 import { HYPOTHESES_DEFAUT, type Activite, type Annonce, type Hypotheses, type Membre, type Modele, type Moto, type PrixReleve, type StatutMoto } from '@shared/types'
@@ -110,12 +111,28 @@ export async function historiquePrix(annonceId: string) {
 export type NouvelleAnnonce = Pick<Annonce, 'titre' | 'site' | 'url' | 'prix' | 'annee' | 'km' | 'ville' | 'modele_id'> & Partial<Pick<Annonce, 'notes' | 'statut' | 'premiere_vue'>>
 
 /** Enregistre une annonce ; si son lien est déjà connu, met à jour le prix et la date de vérification. */
+/** Un modèle du catalogue entre dans la base de l'équipe la première fois qu'une annonce ou une moto s'y rattache. */
+export async function assurerModele(id: string | null | undefined) {
+  const f = ficheCatalogue(id)
+  if (!f) return
+  const r = await sb().from('modeles').upsert({ ...f, suivi: false }, { onConflict: 'id', ignoreDuplicates: true })
+  if (r.error) throw new Error(traduireErreur(r.error.message, r.error.code))
+  ecrit('modeles')
+}
+const modelesAssures = new Set<string>()
+async function assurerModeleUneFois(id: string | null | undefined) {
+  if (!id || modelesAssures.has(id)) return
+  await assurerModele(id)
+  modelesAssures.add(id)
+}
+
 export async function enregistrerAnnonce(a: NouvelleAnnonce): Promise<{ annonce: Annonce; deja: boolean; ancienPrix: number | null }> {
   const url = a.url?.split('#')[0].trim() || null
+  await assurerModeleUneFois(a.modele_id)
   if (url) {
     const existante = verifier(await sb().from('annonces').select('*').eq('url', url).maybeSingle()) as Annonce | null
     if (existante) {
-      const maj = { prix: a.prix ?? existante.prix, annee: existante.annee ?? a.annee, km: a.km ?? existante.km, ville: existante.ville ?? a.ville, derniere_verif: aujourdhui(), statut: 'en_vente', fin_le: null, maj_le: new Date().toISOString() }
+      const maj = { modele_id: existante.modele_id ?? a.modele_id ?? null, prix: a.prix ?? existante.prix, annee: existante.annee ?? a.annee, km: a.km ?? existante.km, ville: existante.ville ?? a.ville, derniere_verif: aujourdhui(), statut: 'en_vente', fin_le: null, maj_le: new Date().toISOString() }
       const annonce = verifier(await sb().from('annonces').update(maj).eq('id', existante.id).select().single()) as Annonce
       ecrit('annonces')
       return { annonce, deja: true, ancienPrix: existante.prix }
@@ -126,6 +143,7 @@ export async function enregistrerAnnonce(a: NouvelleAnnonce): Promise<{ annonce:
   return { annonce, deja: false, ancienPrix: null }
 }
 export async function modifierAnnonce(id: string, champs: Partial<Annonce>) {
+  await assurerModeleUneFois(champs.modele_id)
   const a = verifier(await sb().from('annonces').update({ ...champs, maj_le: new Date().toISOString() }).eq('id', id).select().single()) as Annonce
   ecrit('annonces')
   return a
@@ -142,6 +160,7 @@ export async function supprimerAnnonce(id: string) {
 export const listerPrix = () => toutLire<PrixReleve>('annonces_prix', 'id')
 export const listerMotos = () => toutLire<Moto>('motos', 'cree_le', false)
 export async function enregistrerMoto(m: Partial<Moto>) {
+  await assurerModeleUneFois(m.modele_id)
   const champs = { ...m, maj_le: new Date().toISOString(), maj_par: await emailCourant() }
   const r = m.id
     ? (verifier(await sb().from('motos').update(champs).eq('id', m.id).select().single()) as Moto)

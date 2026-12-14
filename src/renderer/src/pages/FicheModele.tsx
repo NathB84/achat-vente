@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
+import { complementDe } from '@shared/catalogue'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AlertTriangle, Bike, ClipboardCheck, Copy, Database, Gauge, Pencil, Plus, Star, Tag } from 'lucide-react'
+import { AlertTriangle, Bike, ClipboardCheck, Copy, Database, Gauge, Pencil, Plus, Sparkles, Star, Tag } from 'lucide-react'
 import { analyserAnnonce, cote, cvDuModele, LIBELLES_VERDICT, potentiel, statistiquesPrix } from '@shared/calculs'
 import { CONTROLES_COMMUNS } from '@shared/donnees-initiales'
 import { dateFr, euros, km } from '@shared/format'
@@ -119,7 +120,9 @@ export function PageFicheModele() {
                 </div>
               )}
             </Carte>
+            {(complementDe(m.id)?.points_forts.length ?? 0) > 0 && <Carte titre="Points forts" icone={Star}><Liste points={complementDe(m.id)!.points_forts} /></Carte>}
             {m.risques.length > 0 && <Carte titre="Risques connus" icone={AlertTriangle}><Liste points={m.risques} /></Carte>}
+            {(complementDe(m.id)?.options.length ?? 0) > 0 && <Carte titre="Options, versions et couleurs recherchées" icone={Sparkles}><Liste points={complementDe(m.id)!.options} /></Carte>}
             <Carte titre="À contrôler sur place" icone={ClipboardCheck}>
               <Liste points={m.a_verifier} />
               <details className="mt-3">

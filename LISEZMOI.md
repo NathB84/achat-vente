@@ -52,6 +52,7 @@ npm run dmg          # Mac : fabriquer le .dmg
 
 Chaque version : numéro dans `package.json`, une ligne ci-dessous, un commit « vX.Y : … » et l'étiquette `vX.Y.Z` (qui déclenche l'installeur Windows).
 
+- **2.3** (14/12/2026) : catalogue d’environ 110 motos et scooters ; le modèle d’une annonce est reconnu au titre et une fiche s’affiche (carte grise calculée, points forts, points de vigilance, contrôles, options et couleurs recherchées). Un modèle du catalogue rejoint les modèles de l’équipe au premier usage.
 - **2.2** (14/12/2026) : alertes (rubrique Alertes, pastille rouge, notification et badge du Dock) : annonce de la base devenue bonne affaire, baisse de prix, moto qui traîne (repérée 7 j, achetée 21 j, en vente 30 j). « Vu » est propre à chaque associé.
 ## Versions
 - **2.1** (14/12/2026) : on voit quand l’associé est connecté (pastille verte « En ligne » et message à son arrivée) ; sauvegardes entièrement automatiques (copie de secours quelques minutes après chaque changement), plus de bouton « Sauvegarder maintenant ».

@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { OptionsModeles } from '../components/FicheVehicule'
+import { avecCatalogue } from '@shared/catalogue'
 import { ReceiptEuro } from 'lucide-react'
 import { carteGrise, cvDepuisCc, cvDuModele, type TypeDeuxRoues } from '@shared/calculs'
 import { REGIONS } from '@shared/donnees-initiales'
@@ -27,9 +29,9 @@ export function PageCarteGrise() {
         <div className="space-y-5">
           <Carte titre="La moto" icone={ReceiptEuro}>
             <div className="grid grid-cols-2 gap-3">
-              <Selection libelle="Modèle (facultatif)" value={modeleId} onChange={(e) => { const m = modeles.find((x) => x.id === e.target.value); setModeleId(e.target.value); if (m) { setCc(m.cc); setCvSaisi(cvDuModele(m) || null) } }}>
+              <Selection libelle="Modèle (facultatif)" value={modeleId} onChange={(e) => { const m = avecCatalogue(modeles).find((x) => x.id === e.target.value); setModeleId(e.target.value); if (m) { setCc(m.cc); setCvSaisi(cvDuModele(m) || null) } }}>
                 <option value="">Saisie libre</option>
-                {[...modeles].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((m) => <option key={m.id} value={m.id}>{m.nom}</option>)}
+                <OptionsModeles modeles={avecCatalogue(modeles)} />
               </Selection>
               <Selection libelle="Type" value={type} onChange={(e) => setType(e.target.value as TypeDeuxRoues)}>
                 <option value="moto">Moto ou scooter thermique</option>

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { OptionsModeles } from './FicheVehicule'
+import { avecCatalogue } from '@shared/catalogue'
 import { Trash2 } from 'lucide-react'
 import { margeMoto } from '@shared/calculs'
 import { euros } from '@shared/format'
@@ -56,7 +58,7 @@ export function FormulaireMoto({ moto, onFermer }: { moto: BrouillonMoto | null;
       <div className="grid grid-cols-3 gap-3">
         <Selection libelle="Modèle" value={m.modele_id ?? ''} onChange={(e) => maj({ modele_id: e.target.value || null })}>
           <option value="">Autre (désignation libre)</option>
-          {[...modeles].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}
+          <OptionsModeles modeles={avecCatalogue(modeles)} />
         </Selection>
         <Champ libelle="Désignation" placeholder="ex. MT-07 bleue de Lyon" value={m.nom ?? ''} onChange={(e) => maj({ nom: e.target.value })} />
         <Selection libelle="Statut" value={m.statut} onChange={(e) => maj({ statut: e.target.value as Moto['statut'] })}>
