@@ -23,6 +23,8 @@ contextBridge.exposeInMainWorld('av', {
   donneesV1: () => ipcRenderer.invoke('av:donnees-v1'),
   archiverDonneesV1: () => ipcRenderer.invoke('av:donnees-v1-archiver'),
   installerMiseAJour: () => ipcRenderer.invoke('av:installer-mise-a-jour'),
+  pastille: (n: number) => ipcRenderer.invoke('av:pastille', n),
+  premierPlan: () => ipcRenderer.invoke('av:premier-plan'),
   surNavigation: ecouter('av:naviguer'),
   surAnnonceLue: ecouter('av:annonce-lue'),
   surMiseAJour: ecouter('av:mise-a-jour')

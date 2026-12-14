@@ -129,6 +129,13 @@ function menu() {
 ipcMain.handle('av:config', () => lireConfig())
 ipcMain.handle('av:config-ecrire', (_e, maj: Partial<Config>) => ecrireConfig(maj))
 ipcMain.handle('av:version', () => app.getVersion())
+ipcMain.handle('av:pastille', (_e, n: number) => void app.setBadgeCount(Math.max(0, Math.floor(n) || 0)))
+ipcMain.handle('av:premier-plan', () => {
+  if (!fenetre) return
+  if (fenetre.isMinimized()) fenetre.restore()
+  fenetre.show()
+  fenetre.focus()
+})
 ipcMain.handle('av:plateforme', () => process.platform)
 ipcMain.handle('av:lien', (_e, url: string) => ouvrirLien(url))
 ipcMain.handle('av:marche', (_e, o: { titre: string; url: string }) => {

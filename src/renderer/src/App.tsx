@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { BookOpen, Bike, Check, Database, LayoutDashboard, LineChart, ReceiptEuro, Search, Settings, Layers } from 'lucide-react'
+import { Bell, BookOpen, Bike, Check, Database, LayoutDashboard, LineChart, ReceiptEuro, Search, Settings, Layers } from 'lucide-react'
 import { modeleDepuisTitre, validerAnnonceLue } from '@shared/calculs'
 import { euros, km } from '@shared/format'
 import { cx } from './components/ui'
@@ -21,12 +21,15 @@ import { PageMotos } from './pages/Motos'
 import { PageCarteGrise } from './pages/CarteGrise'
 import { PageMethode } from './pages/Methode'
 import { PageReglages } from './pages/Reglages'
+import { PageAlertes } from './pages/Alertes'
+import { useAlertes } from './lib/alertes'
 
-type Lien = { vers: string; libelle: string; icone: typeof Search; raccourci?: string; teinte?: string }
+type Lien = { vers: string; libelle: string; icone: typeof Search; raccourci?: string; teinte?: string; compteur?: number }
 const NAVIGATION: { groupe: string | null; liens: Lien[] }[] = [
   { groupe: null, liens: [
     { vers: '/', libelle: 'Tableau de bord', icone: LayoutDashboard, raccourci: '⌘1', teinte: '#0a84ff' },
-    { vers: '/rechercher', libelle: 'Rechercher', icone: Search, raccourci: '⌘2', teinte: '#bf5af2' }
+    { vers: '/rechercher', libelle: 'Rechercher', icone: Search, raccourci: '⌘2', teinte: '#bf5af2' },
+    { vers: '/alertes', libelle: 'Alertes', icone: Bell, raccourci: '⌘6', teinte: '#ff3b30' }
   ] },
   { groupe: 'Marché', liens: [
     { vers: '/annonces', libelle: 'Base d’annonces', icone: Database, raccourci: '⌘3', teinte: '#ff9f0a' },
@@ -39,11 +42,12 @@ const NAVIGATION: { groupe: string | null; liens: Lien[] }[] = [
   ] },
   { groupe: 'Guide', liens: [{ vers: '/methode', libelle: 'Méthode', icone: BookOpen, teinte: '#ac8e68' }] }
 ]
-const RACCOURCIS: Record<string, string> = { '1': '/', '2': '/rechercher', '3': '/annonces', '4': '/modeles', '5': '/motos', ',': '/reglages' }
+const RACCOURCIS: Record<string, string> = { '1': '/', '2': '/rechercher', '3': '/annonces', '4': '/modeles', '5': '/motos', '6': '/alertes', ',': '/reglages' }
 
 export function App() {
   const naviguer = useNavigate()
   const { membres, moi, modeles, session, enLigne } = useEquipe()
+  const { nonVues } = useAlertes()
   const { afficher } = useToast()
   const [palette, setPalette] = useState(false)
   const [version, setVersion] = useState('')
@@ -122,7 +126,7 @@ export function App() {
     if (dejaVus.current && enLigne.includes(monEmail ?? '')) {
       for (const e of autresEnLigne) if (!dejaVus.current.has(e)) afficher('info', `${membres.find((m) => m.email.toLowerCase() === e)?.nom ?? e} vient de se connecter`)
     }
-    if (!dejaVus.current || enLigne.includes(monEmail ?? '')) dejaVus.current = new Set(autresEnLigne)
+    dejaVus.current = new Set(autresEnLigne)
   }, [enLigne, membres, session, afficher])
 
   useEffect(() => av().surMiseAJour((v) => afficher('info', `La version ${v} est prête.`, { libelle: 'Redémarrer', faire: () => void av().installerMiseAJour() })), [afficher])
@@ -149,7 +153,7 @@ export function App() {
           {NAVIGATION.map((g) => (
             <div key={g.groupe ?? 'accueil'} className="flex flex-col gap-0.5">
               {g.groupe && <p className="mt-2.5 mb-0.5 px-2.5 text-[11px] font-semibold text-texte-3">{g.groupe}</p>}
-              {g.liens.map((n) => <LienNav key={n.vers} {...n} raccourci={mac ? n.raccourci : n.raccourci?.replace('⌘', 'Ctrl ')} />)}
+              {g.liens.map((n) => <LienNav key={n.vers} {...n} compteur={n.vers === '/alertes' ? nonVues.length : undefined} raccourci={mac ? n.raccourci : n.raccourci?.replace('⌘', 'Ctrl ')} />)}
             </div>
           ))}
         </nav>
@@ -199,12 +203,13 @@ function Contenu() {
         <Route path="/carte-grise" element={<PageCarteGrise />} />
         <Route path="/methode" element={<PageMethode />} />
         <Route path="/reglages" element={<PageReglages />} />
+        <Route path="/alertes" element={<PageAlertes />} />
       </Routes>
     </div>
   )
 }
 
-function LienNav({ vers, libelle, icone: Icone, raccourci, teinte = '#0a84ff' }: Lien) {
+function LienNav({ vers, libelle, icone: Icone, raccourci, teinte = '#0a84ff', compteur }: Lien) {
   const { pathname } = useLocation()
   const rubrique = vers !== '/' && pathname.startsWith(`${vers}/`)
   return (
@@ -216,6 +221,7 @@ function LienNav({ vers, libelle, icone: Icone, raccourci, teinte = '#0a84ff' }:
     >
       <Icone size={16} className="icone-nav" />
       <span className="flex-1">{libelle}</span>
+      {!!compteur && <span aria-label={`${compteur} non vue${compteur > 1 ? 's' : ''}`} className="min-w-[18px] rounded-full bg-[#ff3b30] px-1.5 text-center text-[11px] leading-[18px] font-semibold text-white tabular-nums group-hover:hidden">{compteur}</span>}
       {raccourci && <span className="text-[11px] text-texte-3 opacity-0 transition-opacity group-hover:opacity-100">{raccourci}</span>}
     </NavLink>
   )

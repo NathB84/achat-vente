@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { Bike, BookOpen, Database, Layers, LayoutDashboard, LineChart, ReceiptEuro, Search, Settings } from 'lucide-react'
+import { Bell, Bike, BookOpen, Database, Layers, LayoutDashboard, LineChart, ReceiptEuro, Search, Settings } from 'lucide-react'
 import { normaliser, trouverModeles } from '@shared/calculs'
 import { useEquipe } from '../lib/equipe'
 import { cx } from './ui'
@@ -14,6 +14,7 @@ const PAGES = [
   { libelle: 'Modèles', vers: '/modeles', icone: Layers },
   { libelle: 'Nos motos', vers: '/motos', icone: Bike },
   { libelle: 'Carte grise', vers: '/carte-grise', icone: ReceiptEuro },
+  { libelle: 'Alertes', vers: '/alertes', icone: Bell },
   { libelle: 'Méthode', vers: '/methode', icone: BookOpen },
   { libelle: 'Réglages', vers: '/reglages', icone: Settings }
 ]

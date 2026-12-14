@@ -139,6 +139,7 @@ export async function supprimerAnnonce(id: string) {
 }
 
 // ---------------------------------------------------------------- Nos motos
+export const listerPrix = () => toutLire<PrixReleve>('annonces_prix', 'id')
 export const listerMotos = () => toutLire<Moto>('motos', 'cree_le', false)
 export async function enregistrerMoto(m: Partial<Moto>) {
   const champs = { ...m, maj_le: new Date().toISOString(), maj_par: await emailCourant() }

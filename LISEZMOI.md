@@ -52,6 +52,7 @@ npm run dmg          # Mac : fabriquer le .dmg
 
 Chaque version : numéro dans `package.json`, une ligne ci-dessous, un commit « vX.Y : … » et l'étiquette `vX.Y.Z` (qui déclenche l'installeur Windows).
 
+- **2.2** (14/12/2026) : alertes (rubrique Alertes, pastille rouge, notification et badge du Dock) : annonce de la base devenue bonne affaire, baisse de prix, moto qui traîne (repérée 7 j, achetée 21 j, en vente 30 j). « Vu » est propre à chaque associé.
 ## Versions
 - **2.1** (14/12/2026) : on voit quand l’associé est connecté (pastille verte « En ligne » et message à son arrivée) ; sauvegardes entièrement automatiques (copie de secours quelques minutes après chaque changement), plus de bouton « Sauvegarder maintenant ».
 - **2.0** (14/12/2026) : application refaite sur le modèle de NBS Gestion (barre latérale, recherche ⌘K, cartes) et partagée entre associés.

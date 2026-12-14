@@ -6,6 +6,7 @@ import { App } from './App'
 import { FournisseurToasts } from './lib/toast'
 import { FournisseurEquipe } from './lib/equipe'
 import { Accueil } from './pages/Accueil'
+import { FournisseurAlertes } from './lib/alertes'
 
 createRoot(document.getElementById('racine')!).render(
   <StrictMode>
@@ -13,7 +14,9 @@ createRoot(document.getElementById('racine')!).render(
       <FournisseurToasts>
         <FournisseurEquipe>
           <Accueil>
-            <App />
+            <FournisseurAlertes>
+              <App />
+            </FournisseurAlertes>
           </Accueil>
         </FournisseurEquipe>
       </FournisseurToasts>
