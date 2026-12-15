@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { geocoder } from '../lib/trajet'
 import { Calculator, CheckCircle2, Database, FolderOpen, History, LogOut, RotateCcw, Save, UserMinus, UserPlus, Users } from 'lucide-react'
 import { REGIONS } from '@shared/donnees-initiales'
 import { dateFr, depuis } from '@shared/format'
@@ -92,13 +93,23 @@ function HypothesesCalcul() {
   const maj = (p: Partial<Hypotheses>) => setH((x) => ({ ...x, ...p }))
   const change = JSON.stringify(h) !== JSON.stringify(hypotheses)
   return (
-    <Carte titre="Hypothèses de calcul" icone={Calculator} action={<Bouton petit variante="principal" disabled={!change} onClick={() => void enregistrerHypotheses(h).then(() => { setHypotheses(h); afficher('succes', 'Hypothèses enregistrées pour l’équipe') }).catch((e) => afficher('erreur', e.message))}>Enregistrer</Bouton>}>
+    <Carte titre="Hypothèses de calcul" icone={Calculator} action={<Bouton petit variante="principal" disabled={!change} onClick={() => void (async () => {
+      let n = h
+      if (h.depart_ville.trim() !== hypotheses.depart_ville.trim()) {
+        const p = await geocoder(h.depart_ville)
+        if (!p) throw new Error(`Ville de départ « ${h.depart_ville} » introuvable.`)
+        n = { ...h, depart_lat: p.lat, depart_lon: p.lon }
+      }
+      await enregistrerHypotheses(n)
+      setHypotheses(n)
+      afficher('succes', 'Hypothèses enregistrées pour l’équipe')
+    })().catch((e) => afficher('erreur', e.message))}>Enregistrer</Bouton>}>
       <div className="grid grid-cols-3 gap-3">
         <ChampNombre libelle="Marge visée par moto" unite="€" valeur={h.marge_visee} onChange={(v) => maj({ marge_visee: v ?? 0 })} />
         <ChampNombre libelle="Budget total" unite="€" valeur={h.budget} onChange={(v) => maj({ budget: v ?? 0 })} />
         <ChampNombre libelle="Achat sous la cote" unite="%" valeur={h.decote_achat} onChange={(v) => maj({ decote_achat: v ?? 0 })} />
         <ChampNombre libelle="Remise en état moyenne" unite="€" valeur={h.remise_en_etat} onChange={(v) => maj({ remise_en_etat: v ?? 0 })} />
-        <ChampNombre libelle="Trajet, assurance, annonce" unite="€" valeur={h.divers} onChange={(v) => maj({ divers: v ?? 0 })} />
+        <ChampNombre libelle="Assurance, annonce, divers" unite="€" valeur={h.divers} onChange={(v) => maj({ divers: v ?? 0 })} />
         <ChampNombre libelle="Âge visé" unite="ans" valeur={h.age_vise} onChange={(v) => maj({ age_vise: v ?? 0 })} />
         <ChampNombre libelle="Kilométrage max" unite="km" valeur={h.km_max} onChange={(v) => maj({ km_max: v ?? 0 })} />
         <Selection libelle="Région (carte grise)" value={h.region} onChange={(e) => maj({ region: Number(e.target.value) })}>
@@ -109,6 +120,8 @@ function HypothesesCalcul() {
           <option value="micro">Micro-entreprise</option>
           <option value="pro">Pro avec W garage</option>
         </Selection>
+        <Champ libelle="Départ des déplacements" placeholder="Avignon ou 84000" value={h.depart_ville} onChange={(e) => maj({ depart_ville: e.target.value })} />
+        <ChampNombre libelle="Coût de la voiture au km" unite="€" aide="Carburant, péages, usure ; compté en aller-retour." pas={0.01} valeur={h.cout_km} onChange={(v) => maj({ cout_km: v ?? 0 })} />
       </div>
       <p className="mt-3 text-[12px] text-texte-3">Communes à l’équipe : une modification change les calculs chez votre associé aussi.</p>
     </Carte>

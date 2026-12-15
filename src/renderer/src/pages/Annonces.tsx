@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Distance } from '../components/Deplacement'
 import { useSearchParams } from 'react-router-dom'
 import { ArrowDown, Database, Plus, Search } from 'lucide-react'
 import { normaliser } from '@shared/calculs'
@@ -138,7 +139,7 @@ export function PageAnnonces() {
                       </td>
                       <td className="px-3 py-2.5 text-right tabular-nums">{a.annee ?? '–'}</td>
                       <td className="px-3 py-2.5 text-right tabular-nums">{km(a.km)}</td>
-                      <td className="max-w-[140px] truncate px-3 py-2.5 text-texte-2">{a.ville ?? '–'}</td>
+                      <td className="max-w-[160px] px-3 py-2.5 text-texte-2"><p className="truncate">{a.ville ?? '–'}</p>{a.statut === 'en_vente' && <Distance lieu={a.ville} />}</td>
                       <td className="px-3 py-2.5 whitespace-nowrap text-texte-2">{dateFr(a.premiere_vue)}</td>
                       <td className="px-3 py-2.5"><span className="inline-flex items-center gap-1.5 whitespace-nowrap"><i className="size-2 rounded-full" style={{ background: s.couleur }} />{s.libelle}{a.fin_le && <span className="text-[11.5px] text-texte-3">{dateFr(a.fin_le)}</span>}</span></td>
                       <td className="px-3 py-2.5"><Avatar email={a.ajoutee_par} nom={nomDe(a.ajoutee_par)} taille={20} /></td>

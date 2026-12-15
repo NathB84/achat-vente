@@ -102,6 +102,12 @@ export interface Hypotheses {
   km_max: number
   region: number
   statut: Statut
+  /** Point de départ des déplacements pour aller voir une moto. */
+  depart_ville: string
+  depart_lat: number
+  depart_lon: number
+  /** Coût d'un kilomètre en voiture (carburant, péages, usure), aller-retour compté. */
+  cout_km: number
 }
 export const HYPOTHESES_DEFAUT: Hypotheses = {
   marge_visee: 700,
@@ -112,7 +118,11 @@ export const HYPOTHESES_DEFAUT: Hypotheses = {
   age_vise: 6,
   km_max: 40000,
   region: 12,
-  statut: 'part'
+  statut: 'part',
+  depart_ville: 'Avignon',
+  depart_lat: 43.9493,
+  depart_lon: 4.8055,
+  cout_km: 0.3
 }
 
 export interface Membre {

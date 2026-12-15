@@ -11,6 +11,7 @@ import { Bouton, Champ, Modale, Segments, Selection, ZoneTexte, useConfirmation 
 import { ChampNombre, LienExterne } from './communs'
 import type { BrouillonMoto } from './FormulaireMoto'
 import { FicheVehicule, OptionsModeles } from './FicheVehicule'
+import { Deplacement } from './Deplacement'
 import { avecCatalogue } from '@shared/catalogue'
 import { modeleDepuisTitre } from '@shared/calculs'
 
@@ -111,6 +112,7 @@ export function DetailAnnonce({ annonce, onFermer, onNouvelleMoto }: { annonce: 
           )}
         </div>
       </div>
+      <div className="mt-4"><Deplacement lieu={a.ville} marge={analyse?.marge} /></div>
       {m && <div className="mt-4"><FicheVehicule modele={m} hypotheses={hypotheses} /></div>}
       {element}
     </Modale>
@@ -151,6 +153,7 @@ export function NouvelleAnnonce({ ouverte, onFermer, onEnregistrer }: { ouverte:
       </div>
       <Champ className="mt-3" libelle="Lien de l’annonce" type="url" value={a.url ?? ''} onChange={(e) => maj({ url: e.target.value || null })} />
       <ZoneTexte className="mt-3" libelle="Notes" value={a.notes ?? ''} onChange={(e) => maj({ notes: e.target.value || null })} />
+      <div className="mt-4"><Deplacement lieu={a.ville} marge={m && a.prix ? analyserAnnonce(m, hypotheses, { prix: a.prix, annee: a.annee, km: a.km }).marge : null} /></div>
       {m && <div className="mt-4"><FicheVehicule modele={m} hypotheses={hypotheses} /></div>}
     </Modale>
   )

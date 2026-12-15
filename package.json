@@ -1,7 +1,7 @@
 {
   "name": "achat-vente",
   "productName": "Achat-Vente",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Achat-revente de motos d'occasion : recherche préfiltrée, fiches modèles, base d'annonces partagée, suivi des motos",
   "private": true,
   "main": "./out/main/index.js",

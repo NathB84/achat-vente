@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { complementDe } from '@shared/catalogue'
+import { avecCatalogue, complementDe } from '@shared/catalogue'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AlertTriangle, Bike, ClipboardCheck, Copy, Database, Gauge, Pencil, Plus, Sparkles, Star, Tag } from 'lucide-react'
 import { analyserAnnonce, cote, cvDuModele, LIBELLES_VERDICT, potentiel, statistiquesPrix } from '@shared/calculs'
@@ -13,7 +13,7 @@ import { NuagePrix } from '../components/NuagePrix'
 import { FormulaireModele } from '../components/FormulaireModele'
 import { FormulaireMoto, type BrouillonMoto } from '../components/FormulaireMoto'
 import { DetailAnnonce } from '../components/DetailAnnonce'
-import { enregistrerAnnonce, enregistrerModele, listerAnnonces } from '../lib/base'
+import { assurerModele, enregistrerAnnonce, enregistrerModele, listerAnnonces } from '../lib/base'
 import { useDonnees } from '../lib/donnees'
 import { useEquipe } from '../lib/equipe'
 import { useToast } from '../lib/toast'
@@ -21,9 +21,9 @@ import { useToast } from '../lib/toast'
 export function PageFicheModele() {
   const { id } = useParams()
   const naviguer = useNavigate()
-  const { modele, hypotheses, rechargerModeles } = useEquipe()
+  const { modeles, hypotheses, rechargerModeles } = useEquipe()
   const { afficher } = useToast()
-  const m = modele(id)
+  const m = useMemo(() => avecCatalogue(modeles).find((x) => x.id === id), [modeles, id])
   const annonces = useDonnees(listerAnnonces, ['annonces'])
   const [edition, setEdition] = useState(false)
   const [moto, setMoto] = useState<BrouillonMoto | null>(null)
@@ -70,7 +70,7 @@ export function PageFicheModele() {
         }
         actions={
           <>
-            <Bouton variante="discret" icone={Star} onClick={() => void enregistrerModele({ id: m.id, suivi: !m.suivi }).then(rechargerModeles)}>{m.suivi ? 'Suivi' : 'Suivre'}</Bouton>
+            <Bouton variante="discret" icone={Star} onClick={() => void assurerModele(m.id).then(() => enregistrerModele({ id: m.id, suivi: !m.suivi })).then(rechargerModeles)}>{m.suivi ? 'Suivi' : 'Suivre'}</Bouton>
             <Bouton icone={Pencil} onClick={() => setEdition(true)}>Modifier la fiche</Bouton>
           </>
         }

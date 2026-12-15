@@ -18,6 +18,16 @@ async function lancer(nom, v1) {
   const app = await electron.launch({ args: ['.'], env: { ...process.env, AV_DATA_DIR: dossier } })
   const page = await app.firstWindow()
   await page.setViewportSize({ width: 1440, height: 900 })
+  // Services de l'IGN simulés : géocodage (Lyon, Avignon) et itinéraire Avignon → Lyon
+  await page.route('https://data.geopf.fr/**', (route) => {
+    const u = new URL(route.request().url())
+    if (u.pathname.startsWith('/geocodage')) {
+      const q = (u.searchParams.get('q') ?? '').toLowerCase()
+      const c = q.includes('lyon') ? [4.8357, 45.764] : q.includes('avignon') ? [4.8055, 43.9493] : null
+      return route.fulfill({ json: { features: c ? [{ geometry: { coordinates: c } }] : [] } })
+    }
+    return route.fulfill({ json: { distance: 230.4, duration: 141.2 } })
+  })
   page.on('pageerror', (e) => console.log(`[${nom}] erreur page :`, e.message))
   page.on('console', (m) => m.type() === 'error' && !/websocket|realtime/i.test(m.text()) && console.log(`[${nom}] console :`, m.text()))
   return { app, page, dossier }
@@ -45,7 +55,10 @@ verifier(true, 'Nath crée son compte et entre dans l’application')
 await capture(p, 'tableau-de-bord-vide')
 
 await aller(p, 'Rechercher')
-await p.getByText('Modèles suivis').waitFor()
+await p.getByRole('navigation', { name: 'Marques' }).getByText('Nos modèles suivis').waitFor()
+await p.getByRole('navigation', { name: 'Marques' }).getByText('Kawasaki').click()
+await p.getByRole('heading', { name: 'Kawasaki' }).waitFor()
+verifier(await p.getByText('Roadster', { exact: true }).first().isVisible() && await p.getByText('Ninja 400 / Z400').isVisible(), 'Rechercher : marque Kawasaki, modèles rangés par catégorie')
 await capture(p, 'rechercher')
 await p.getByPlaceholder('MT-07, Z900').fill('mt07')
 await p.keyboard.press('Enter')
@@ -115,6 +128,15 @@ await d.getByLabel('Ville', { exact: true }).fill('Lyon 69003')
 await d.getByRole('button', { name: 'Enregistrer' }).click()
 await k.getByText('Annonce enregistrée').waitFor()
 verifier(true, 'Karim saisit une annonce')
+// Déplacement depuis Avignon : l'annonce de Lyon
+await k.getByText('Kawasaki Z900 2018 akrapovic').first().click()
+const dz = k.getByRole('dialog')
+await dz.getByText('230 km · 2 h 21').waitFor({ timeout: 10000 })
+verifier(await dz.getByText(/Aller-retour 461 km ≈ 138/).isVisible(), 'trajet Avignon → Lyon : 230 km, 2 h 21, aller-retour ≈ 138 €')
+await capture(k, 'deplacement')
+await k.keyboard.press('Escape')
+await attendre(400)
+verifier(await k.locator('tbody').getByText(/230 km · 138/).first().isVisible(), 'distance affichée dans la liste')
 // Modèle du catalogue reconnu au titre : fiche et carte grise automatiques
 await k.getByRole('button', { name: 'Saisir une annonce' }).click()
 const d2 = k.getByRole('dialog')
